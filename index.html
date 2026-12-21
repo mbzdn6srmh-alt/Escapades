@@ -728,7 +728,7 @@ const LEAF=typeof L!=="undefined"&&!window.claude;
 let lmap=null,llayer=null;
 if(LEAF){document.getElementById("lmap").hidden=false;svg.style.display="none";const nt=document.querySelector(".note");if(nt)nt.hidden=true;
  lmap=L.map("lmap",{zoomControl:false,preferCanvas:true}).setView([48.9,2.15],10);
- L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{subdomains:"abcd",maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(lmap);
+ L.tileLayer("https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png",{subdomains:"abc",maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a> | tuiles <a href="https://www.openstreetmap.fr">OSM France</a>'}).addTo(lmap);
  L.marker([HOME.lat,HOME.lon],{icon:L.divIcon({className:"homeic",html:"<span>Chez moi</span>",iconSize:[70,24],iconAnchor:[35,12]}),interactive:false,zIndexOffset:-100}).addTo(lmap);
  llayer=L.layerGroup().addTo(lmap);
  new ResizeObserver(()=>lmap.invalidateSize()).observe(document.getElementById("lmap"));
