@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Escapades</title>
-<meta name="description" content="Carte de sorties à Paris et dans l'ouest de l'Île-de-France : activités, restos, clubs, favoris et progression.">
+<meta name="description" content="Carte de sorties, restos et bars à Paris et dans l'ouest de l'Île-de-France : favoris et progression.">
 <meta name="theme-color" content="#2e9e5b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png" type="image/png">
@@ -13,11 +13,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Escapades">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
 
-<meta name="claude:search" content="Carte interactive d'activités à Paris et dans l'ouest de l'Île-de-France : musées, balades, ateliers créatifs, adrénaline, sport, restos et street food, bars à jeux, patinoires de saison, bars, châteaux et clubs à rejoindre. On filtre par envie, on clique sur un point pour lire la fiche, choisit d'y aller maintenant (adresse, site, itinéraire), de le garder en favori, ou de le cocher comme déjà fait pour remplir une barre de progression. Appli nommée Escapades avec une icône de sac à dos. Ressemble à une carte de découvertes ou un carnet de sorties.">
+<meta name="claude:search" content="Carte interactive d'activités à Paris et dans l'ouest de l'Île-de-France : musées, balades, ateliers créatifs, adrénaline, sport, restos et street food, bars à jeux, patinoires de saison, bars, châteaux et clubs à rejoindre. On filtre par envie, on clique sur un point pour lire la fiche, choisit d'y aller maintenant (adresse, site, itinéraire), de le garder en favori, ou de le cocher comme déjà fait pour remplir une barre de progression. Un onglet Manger et boire trie les restos et bars par cuisine. Appli nommée Escapades avec une icône de sac à dos. Ressemble à une carte de découvertes ou un carnet de sorties.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
@@ -27,6 +29,7 @@
 --panel:light-dark(#f4f6f8,#1a1f25);--land:light-dark(#eef1ec,#1b2128);--water:light-dark(#8cc3e6,#2f5f80);--forest:light-dark(#cfe3c4,#22372a);--paris:light-dark(#e4e1f2,#262338);
 --acc:#ff4f2e;--accink:#fff;
 --c-mus:#7a3cf0;--c-pat:#c2861b;--c-bal:#2e9e5b;--c-cre:#e8478b;--c-adr:#e5381b;--c-spo:#1f7ae0;--c-jeu:#0f9aa6;--c-bar:#d96a12;--c-food:#a0522d;--c-ins:#6b6f78;
+--c-it:#d7263d;--c-jp:#c2185b;--c-as:#e65100;--c-in:#f59e0b;--c-lb:#2e7d32;--c-af:#8d5524;--c-mx:#00897b;--c-bg:#6d4c41;--c-fr:#1e40af;--c-cr:#7c3aed;--c-br:#0ea5e9;--c-su:#ec4899;--c-ck:#9333ea;--c-bi:#ca8a04;--c-vi:#7f1d1d;--c-rt:#0f766e;
 --c-man:#e8478b;--c-dan:#7a3cf0;--c-mu:#c2861b;--c-sp:#1f7ae0;--c-lan:#0f9aa6;--c-ben:#2e9e5b;--c-for:#e5381b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -67,6 +70,8 @@ input[type=search]{font:16px Archivo,sans-serif;padding:10px 14px;border-radius:
 .mapbox{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--water);height:min(74vh,720px);min-height:420px;touch-action:none}
 svg#map{width:100%;height:100%;display:block;cursor:grab;user-select:none}
 svg#map.drag{cursor:grabbing}
+#lmap{position:absolute;inset:0;z-index:0;background:#e8eef0}.homeic span{display:inline-block;background:#15171a;color:#fff;font:700 12px Archivo,sans-serif;padding:4px 8px;border-radius:99px;box-shadow:0 2px 6px #0004;white-space:nowrap}
+.go,.zoom,.note{z-index:1000}
 .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
 .zoom button,.go button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:800 20px Archivo,sans-serif;cursor:pointer;box-shadow:0 2px 8px #0002}
 .go{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap}
@@ -114,9 +119,10 @@ h4{font-size:20px;margin:8px 0 10px}
 <div class="wrap">
 <header>
 <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" rx="28" fill="#2e9e5b"/><path d="M46 30 C46 20 74 20 74 30" fill="none" stroke="#1d6b3c" stroke-width="5"/><rect x="32" y="30" width="56" height="70" rx="14" fill="#ffb03b"/><rect x="40" y="62" width="40" height="28" rx="6" fill="#e8901a"/><path d="M40 70 L80 70" stroke="#ffb03b" stroke-width="3"/><circle cx="60" cy="46" r="7" fill="#fff"/><path d="M60 42 L62 46 L60 50 L58 46Z" fill="#ff4f2e"/></svg></span><h1>Escapades</h1><button class="btn" id="install" hidden>Installer l'appli</button></div>
-<p class="sub">Mes sorties en Île-de-France : Paris et tout l'ouest, de Giverny à Rambouillet. Filtre selon ton envie, clique sur un point, et coche ce que tu as fait.</p>
+<p class="sub">Mes sorties en Île-de-France : Paris et tout l'ouest, de Giverny à Rambouillet. Sorties, restos, bars et clubs : filtre selon ton envie, clique sur un point, et coche ce que tu as fait.</p>
 <div class="tabs" role="tablist">
  <button role="tab" id="tab-act" aria-selected="true">À faire quand je veux</button>
+ <button role="tab" id="tab-eat" aria-selected="false">Manger &amp; boire</button>
  <button role="tab" id="tab-fav" aria-selected="false">★ Favoris <span id="nf"></span></button>
  <button role="tab" id="tab-done" aria-selected="false">✓ Déjà fait <span id="nd"></span></button>
  <button role="tab" id="tab-club" aria-selected="false">Clubs &amp; assos l'an prochain</button>
@@ -132,7 +138,7 @@ h4{font-size:20px;margin:8px 0 10px}
 
 <div class="main">
  <div class="mapbox" id="mapbox">
-  <svg id="map" role="img" aria-label="Carte des sorties"></svg>
+  <div id="lmap" hidden></div><svg id="map" role="img" aria-label="Carte des sorties"></svg>
   <div class="go"><button id="g-paris">Paris</button><button id="g-home">Chez moi</button><button id="g-all">Tout</button></div>
   <div class="zoom"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button></div>
   <div class="note">Carte schématique · positions approximatives</div>
@@ -152,58 +158,58 @@ h4{font-size:20px;margin:8px 0 10px}
 {
 const HOME={lat:48.983,lon:1.976};
 const CATS={
- act:[["mus","Musées & expos"],["pat","Châteaux & patrimoine"],["bal","Balades & nature"],["cre","Créatif & manuel"],["adr","Adrénaline"],["spo","Sport"],["jeu","Soirées & spectacles"],["food","Restos & street food"],["bar","Bars & marchés"],["ins","Insolite & sorties"]],
+ act:[["mus","Musées & expos"],["pat","Châteaux & patrimoine"],["bal","Balades & nature"],["cre","Créatif & manuel"],["adr","Adrénaline"],["spo","Sport"],["jeu","Soirées & spectacles"],["bar","Marchés & brocantes"],["ins","Insolite & sorties"]],
  club:[["man","Arts manuels"],["dan","Danse & théâtre"],["mu","Musique"],["sp","Sport"],["lan","Cours & culture"],["ben","Bénévolat & rencontres"],["for","Forums des assos"]]
 };
-const TAGS=[["c","En couple"],["g","Gratuit"],["p","Quand il pleut"],["s","Saisonnier / en ce moment"],["n","Près de chez moi"],["h","Masquer ce qui est fait"],["f","Mes envies ★"]];
-const TAGL={c:"En couple",g:"Gratuit",p:"Au chaud / pluie",s:"Saisonnier"};
+const TAGS=[["c","En couple"],["g","Gratuit"],["p","Quand il pleut"],["s","Saisonnier / en ce moment"],["e","À emporter"],["n","Près de chez moi"],["h","Masquer ce qui est fait"],["f","Mes envies ★"]];
+const TAGL={c:"En couple",g:"Gratuit",p:"Au chaud / pluie",s:"Saisonnier",e:"À emporter"};
 // [nom, cat, lat, lon, ville, description, tags]
 const ACT=[
 ["Musée du Louvre","mus",48.8606,2.3376,"Paris 1er","Le plus grand musée du monde : Joconde, antiquités égyptiennes, Victoire de Samothrace. Viser une aile par visite, et réserver un créneau.","pc"],
-["Musée d'Orsay","mus",48.8600,2.3266,"Paris 7e","Les impressionnistes (Monet, Renoir, Van Gogh) dans une ancienne gare. La grande horloge vitrée au 5e est incontournable.","pc"],
+["Musée d'Orsay","mus",48.86038,2.32513,"Paris 7e","Les impressionnistes (Monet, Renoir, Van Gogh) dans une ancienne gare. La grande horloge vitrée au 5e est incontournable.","pc"],
 ["Musée de l'Orangerie","mus",48.8638,2.3227,"Paris 1er","Les Nymphéas de Monet dans deux salles ovales immenses. Petit musée, visite d'une heure, parfait en duo.","pc"],
 ["Petit Palais","mus",48.8660,2.3149,"Paris 8e","Collections permanentes gratuites, bâtiment splendide et un jardin intérieur avec café.","gpc"],
-["Musée de la Vie romantique","mus",48.8814,2.3329,"Paris 9e","Maison d'artiste au fond d'une allée pavée, collections gratuites, salon de thé dans le jardin aux beaux jours.","gpc"],
-["Musée Carnavalet","mus",48.8574,2.3628,"Paris 3e","Toute l'histoire de Paris, des enseignes anciennes aux salons d'époque. Collections gratuites.","gp"],
-["Musée Picasso","mus",48.8598,2.3622,"Paris 3e","La plus grande collection Picasso au monde, dans un hôtel particulier du Marais.","p"],
-["Musée Rodin","mus",48.8553,2.3159,"Paris 7e","Le Penseur, le Baiser, et un grand jardin de sculptures et de roses.","c"],
-["Musée du quai Branly","mus",48.8609,2.2980,"Paris 7e","Arts d'Afrique, d'Océanie, d'Asie et des Amériques, avec un mur végétal et un jardin sauvage au pied de la tour Eiffel.","p"],
+["Musée de la Vie romantique","mus",48.88090,2.33329,"Paris 9e","Maison d'artiste au fond d'une allée pavée, collections gratuites, salon de thé dans le jardin aux beaux jours.","gpc"],
+["Musée Carnavalet","mus",48.85706,2.36285,"Paris 3e","Toute l'histoire de Paris, des enseignes anciennes aux salons d'époque. Collections gratuites.","gp"],
+["Musée Picasso","mus",48.85960,2.36252,"Paris 3e","La plus grande collection Picasso au monde, dans un hôtel particulier du Marais.","p"],
+["Musée Rodin","mus",48.85587,2.31599,"Paris 7e","Le Penseur, le Baiser, et un grand jardin de sculptures et de roses.","c"],
+["Musée du quai Branly","mus",48.86150,2.29774,"Paris 7e","Arts d'Afrique, d'Océanie, d'Asie et des Amériques, avec un mur végétal et un jardin sauvage au pied de la tour Eiffel.","p"],
 ["Fondation Louis Vuitton","mus",48.8766,2.2634,"Paris 16e","Bâtiment-voilier de Frank Gehry au bord du Bois de Boulogne, grandes expos d'art moderne.","pc"],
-["Bourse de Commerce","mus",48.8628,2.3428,"Paris 1er","Art contemporain (collection Pinault) sous une coupole spectaculaire.","p"],
-["Musée Marmottan Monet","mus",48.8592,2.2672,"Paris 16e","Le tableau « Impression, soleil levant » et la plus grande collection de Monet. Calme et intime.","pc"],
-["Musée des Arts et Métiers","mus",48.8666,2.3555,"Paris 3e","Inventions, machines, avions et pendule de Foucault dans une église. Génial même sans être fan de science.","p"],
-["Grande Galerie de l'Évolution","mus",48.8422,2.3561,"Paris 5e","La parade des animaux naturalisés sous une verrière, dans le Jardin des Plantes.","p"],
-["Cité des sciences","mus",48.8957,2.3880,"Paris 19e","Expos interactives, planétarium et sous-marin Argonaute à côté.","p"],
-["Musée de Montmartre","mus",48.8879,2.3401,"Paris 18e","Ancien atelier de Renoir et jardins avec vue sur les vignes de Montmartre.","c"],
-["Catacombes de Paris","mus",48.8339,2.3324,"Paris 14e","Ossuaire souterrain de plusieurs kilomètres. Réservation obligatoire.","p"],
-["Atelier des Lumières","mus",48.8618,2.3807,"Paris 11e","Expositions immersives projetées sur les murs d'une ancienne fonderie.","pc"],
-["Musée de l'Armée (Invalides)","mus",48.8559,2.3125,"Paris 7e","Armures, canons, uniformes et tombeau de Napoléon sous le dôme doré.","p"],
+["Bourse de Commerce","mus",48.86295,2.34240,"Paris 1er","Art contemporain (collection Pinault) sous une coupole spectaculaire.","p"],
+["Musée Marmottan Monet","mus",48.85921,2.26728,"Paris 16e","Le tableau « Impression, soleil levant » et la plus grande collection de Monet. Calme et intime.","pc"],
+["Musée des Arts et Métiers","mus",48.86571,2.35542,"Paris 3e","Inventions, machines, avions et pendule de Foucault dans une église. Génial même sans être fan de science.","p"],
+["Grande Galerie de l'Évolution","mus",48.84149,2.35599,"Paris 5e","La parade des animaux naturalisés sous une verrière, dans le Jardin des Plantes.","p"],
+["Cité des sciences","mus",48.89724,2.38557,"Paris 19e","Expos interactives, planétarium et sous-marin Argonaute à côté.","p"],
+["Musée de Montmartre","mus",48.88770,2.34063,"Paris 18e","Ancien atelier de Renoir et jardins avec vue sur les vignes de Montmartre.","c"],
+["Catacombes de Paris","mus",48.83398,2.33251,"Paris 14e","Ossuaire souterrain de plusieurs kilomètres. Réservation obligatoire.","p"],
+["Atelier des Lumières","mus",48.86157,2.38086,"Paris 11e","Expositions immersives projetées sur les murs d'une ancienne fonderie.","pc"],
+["Musée de l'Armée (Invalides)","mus",48.85819,2.31289,"Paris 7e","Armures, canons, uniformes et tombeau de Napoléon sous le dôme doré.","p"],
 ["Musée de l'Air et de l'Espace","mus",48.9466,2.4339,"Le Bourget","Concorde, Boeing 747, fusées Ariane. Grand hangar d'aviation, collections permanentes gratuites.","gp"],
 ["Musée de la Marine","mus",48.8618,2.2870,"Paris 16e","Maquettes de navires, aventures maritimes, vue sur la tour Eiffel depuis le Trocadéro.","p"],
-["Musée des Arts forains","mus",48.8340,2.3880,"Paris 12e","Manèges et jeux de fête foraine anciens, sur lesquels on peut monter. Visite uniquement sur réservation.","pc"],
-["Cité de la céramique","mus",48.8270,2.2230,"Sèvres","Musée de la porcelaine et des arts du feu, avec la manufacture de Sèvres à côté. Idéal si tu aimes la poterie.","p"],
+["Musée des Arts forains","mus",48.83266,2.38931,"Paris 12e","Manèges et jeux de fête foraine anciens, sur lesquels on peut monter. Visite uniquement sur réservation.","pc"],
+["Cité de la céramique","mus",48.82923,2.22343,"Sèvres","Musée de la porcelaine et des arts du feu, avec la manufacture de Sèvres à côté. Idéal si tu aimes la poterie.","p"],
 ["Musée d'Archéologie nationale","mus",48.8985,2.0950,"Saint-Germain-en-Laye","Dans le château de Saint-Germain : préhistoire, Gaulois et la célèbre Dame de Brassempouy.","p"],
 ["Musée Maurice Denis","mus",48.8957,2.0880,"Saint-Germain-en-Laye","Ancien prieuré décoré par le peintre nabi, chapelle et jardin en terrasses.","p"],
-["Villa Savoye","mus",48.9245,2.0283,"Poissy","Chef-d'œuvre de Le Corbusier classé à l'Unesco, tout près de chez toi.","p"],
-["Maison Zola – Musée Dreyfus","mus",48.9545,1.9930,"Médan","La maison de campagne d'Émile Zola au bord de la Seine, avec un musée sur l'affaire Dreyfus.","c"],
+["Villa Savoye","mus",48.92413,2.02926,"Poissy","Chef-d'œuvre de Le Corbusier classé à l'Unesco, tout près de chez toi.","p"],
+["Maison Zola – Musée Dreyfus","mus",48.95576,1.99546,"Médan","La maison de campagne d'Émile Zola au bord de la Seine, avec un musée sur l'affaire Dreyfus.","c"],
 ["Musée de la Toile de Jouy","mus",48.7660,2.1680,"Jouy-en-Josas","Tissus imprimés et histoire de la manufacture Oberkampf. Parfait pour une fan de couture.","p"],
-["Fondation Claude Monet","mus",49.0754,1.5339,"Giverny","La maison et le jardin d'eau de Monet. Ouvert d'avril à fin octobre : escapade de printemps parfaite.","c"],
+["Fondation Claude Monet","mus",49.07538,1.53370,"Giverny","La maison et le jardin d'eau de Monet. Ouvert d'avril à fin octobre : escapade de printemps parfaite.","c"],
 ["Maison de Van Gogh","mus",49.0712,2.1700,"Auvers-sur-Oise","L'auberge où Van Gogh a vécu ses derniers mois, et le village qu'il a peint.","c"],
 ["Château de Versailles","pat",48.8049,2.1204,"Versailles","Galerie des Glaces, appartements royaux et jardins à la française. Jardins gratuits hors jours de Grandes Eaux.","c"],
 ["Domaine de Trianon & Hameau de la Reine","pat",48.8160,2.1100,"Versailles","Le coin le plus romantique de Versailles. Louer des vélos ou une barque sur le Grand Canal.","c"],
 ["Château de Monte-Cristo","pat",48.8834,2.1031,"Le Port-Marly","Le petit château fantaisie qu'Alexandre Dumas s'est fait construire.","c"],
 ["Château de Malmaison","pat",48.8705,2.1675,"Rueil-Malmaison","La maison de Joséphine et Napoléon, avec sa roseraie.","c"],
-["Château de Rambouillet","pat",48.6444,1.8263,"Rambouillet","Résidence présidentielle, parc, Laiterie de la Reine et chaumière aux coquillages.","c"],
-["Château de Breteuil","pat",48.6740,2.0290,"Choisel","Château des contes de Perrault avec personnages en cire dans le parc. En pleine vallée de Chevreuse.","c"],
+["Château de Rambouillet","pat",48.64197,1.84467,"Rambouillet","Résidence présidentielle, parc, Laiterie de la Reine et chaumière aux coquillages.","c"],
+["Château de Breteuil","pat",48.68663,2.01791,"Choisel","Château des contes de Perrault avec personnages en cire dans le parc. En pleine vallée de Chevreuse.","c"],
 ["Abbaye de Port-Royal des Champs","pat",48.7430,2.0150,"Magny-les-Hameaux","Ruines d'abbaye dans un vallon, musée et balades. Très paisible.","g"],
-["Château de La Roche-Guyon","pat",49.0817,1.6297,"La Roche-Guyon","Château adossé à la falaise avec escaliers troglodytes et potager. Un des plus beaux villages de France.","c"],
-["Sainte-Chapelle","pat",48.8554,2.3450,"Paris 1er","Les vitraux les plus impressionnants de Paris. Viser un jour de soleil.","pc"],
-["Cathédrale Notre-Dame","pat",48.8530,2.3499,"Paris 4e","Rouverte après les travaux, entrée libre (réserver un créneau évite la queue).","gp"],
-["Basilique du Sacré-Cœur","pat",48.8867,2.3431,"Paris 18e","Vue sur tout Paris depuis les marches, dôme accessible (payant).","gc"],
+["Château de La Roche-Guyon","pat",49.08150,1.62898,"La Roche-Guyon","Château adossé à la falaise avec escaliers troglodytes et potager. Un des plus beaux villages de France.","c"],
+["Sainte-Chapelle","pat",48.85465,2.34494,"Paris 1er","Les vitraux les plus impressionnants de Paris. Viser un jour de soleil.","pc"],
+["Cathédrale Notre-Dame","pat",48.85299,2.34890,"Paris 4e","Rouverte après les travaux, entrée libre (réserver un créneau évite la queue).","gp"],
+["Basilique du Sacré-Cœur","pat",48.88709,2.34342,"Paris 18e","Vue sur tout Paris depuis les marches, dôme accessible (payant).","gc"],
 ["Palais Garnier","pat",48.8720,2.3316,"Paris 9e","Visite de l'opéra : grand escalier, foyer doré, plafond de Chagall.","pc"],
 ["Arc de Triomphe (terrasse)","pat",48.8738,2.2950,"Paris 8e","Monter au sommet au coucher du soleil, vue sur les Champs-Élysées.","c"],
 ["Château de Vincennes","pat",48.8427,2.4359,"Vincennes","Le plus haut donjon médiéval d'Europe et une Sainte-Chapelle.","p"],
-["Basilique de Saint-Denis","pat",48.9356,2.3597,"Saint-Denis","Nécropole des rois de France, plus de 70 gisants.","p"],
+["Basilique de Saint-Denis","pat",48.93251,2.35738,"Saint-Denis","Nécropole des rois de France, plus de 70 gisants.","p"],
 ["Collégiale Notre-Dame de Mantes","pat",48.9906,1.7176,"Mantes-la-Jolie","Grande église gothique que Corot a peinte, au bord de la Seine.","g"],
 ["Terrasse Le Nôtre","bal",48.9000,2.0940,"Saint-Germain-en-Laye","2 km de promenade en surplomb de la Seine avec vue jusqu'à La Défense et Paris.","gc"],
 ["Forêt de Saint-Germain","bal",48.9350,2.0750,"Saint-Germain-en-Laye","Grande forêt plate, parfaite à pied ou à vélo, tout près de chez toi.","g"],
@@ -215,12 +221,12 @@ const ACT=[
 ["Vallée de Chevreuse – Château de la Madeleine","bal",48.7010,2.0660,"Chevreuse","Ruines de château fort et départ du chemin Jean Racine dans la vallée.","gc"],
 ["Domaine national de Marly","bal",48.8700,2.0950,"Marly-le-Roi","Vestiges du château de Louis XIV, grandes perspectives et bassins.","gc"],
 ["Désert de Retz","bal",48.9050,2.0410,"Chambourcy","Jardin pittoresque du XVIIIe avec une colonne détruite habitée et des fabriques. Ouvert certains jours seulement.","c"],
-["Potager du Roi","bal",48.7990,2.1280,"Versailles","Le potager de Louis XIV, toujours cultivé, avec vente de fruits et légumes.","c"],
+["Potager du Roi","bal",48.79874,2.12369,"Versailles","Le potager de Louis XIV, toujours cultivé, avec vente de fruits et légumes.","c"],
 ["Île de loisirs de Saint-Quentin","bal",48.7870,1.9860,"Trappes / Montigny","Grand étang, réserve d'oiseaux, vélo, voile et golf.","g"],
 ["Parc de Saint-Cloud","bal",48.8400,2.2150,"Saint-Cloud","Cascades, grandes allées et une vue magnifique sur Paris.","gc"],
 ["Parc de Sceaux","bal",48.7740,2.3000,"Sceaux","Château, Grand Canal et cerisiers en fleur au printemps.","gc"],
 ["Bois de Boulogne – lac inférieur","bal",48.8640,2.2560,"Paris 16e","Location de barques et chalet des îles. Très couple.","c"],
-["Parc des Buttes-Chaumont","bal",48.8809,2.3828,"Paris 19e","Falaises, temple sur un piton et pelouses. Le plus beau parc de Paris.","gc"],
+["Parc des Buttes-Chaumont","bal",48.87647,2.38102,"Paris 19e","Falaises, temple sur un piton et pelouses. Le plus beau parc de Paris.","gc"],
 ["Coulée verte René-Dumont","bal",48.8480,2.3800,"Paris 12e","Promenade plantée sur un ancien viaduc ferroviaire, de Bastille au Bois de Vincennes.","g"],
 ["Canal Saint-Martin","bal",48.8710,2.3650,"Paris 10e","Écluses, passerelles et apéro sur les quais.","gc"],
 ["Jardin du Luxembourg","bal",48.8462,2.3372,"Paris 6e","Chaises vertes, bassin et fontaine Médicis.","g"],
@@ -236,10 +242,10 @@ const ACT=[
 ["Ateliers tournage – Paris 11e/12e","cre",48.8500,2.3850,"Paris 11e-12e","Initiations au tournage et au mini-tour de potier, ponctuelles, réservables en ligne.","cp"],
 ["Initiation à la couture – Paris 14e","cre",48.8290,2.3270,"Paris 14e","Cours d'initiation à la machine à coudre en une séance (Funbooker). Repartir avec sa création.","p"],
 ["Stage couture intensif débutant","cre",48.8760,2.3600,"Paris 10e","Stage de 4 demi-journées pour débutants, proposé dans l'agenda de Paris.fr.","p"],
-["Marché Saint-Pierre","cre",48.8846,2.3439,"Paris 18e","Des étages entiers de tissus au pied de Montmartre. Le paradis couture.","gp"],
-["La Droguerie","cre",48.8635,2.3450,"Paris 1er","Mercerie mythique : laines, perles, boutons et rubans au détail.","gp"],
+["Marché Saint-Pierre","cre",48.88462,2.34496,"Paris 18e","Des étages entiers de tissus au pied de Montmartre. Le paradis couture.","gp"],
+["La Droguerie","cre",48.86359,2.34433,"Paris 1er","Mercerie mythique : laines, perles, boutons et rubans au détail.","gp"],
 ["Viaduc des Arts","cre",48.8475,2.3740,"Paris 12e","Ateliers d'artisans d'art sous les arches de la Coulée verte : ébénistes, tapissiers, souffleurs de verre.","g"],
-["La Recyclerie","cre",48.8977,2.3446,"Paris 18e","Ancienne gare devenue café-cantine avec ateliers de réparation et DIY, potager et poules.","gc"],
+["La Recyclerie","cre",48.89765,2.34418,"Paris 18e","Ancienne gare devenue café-cantine avec ateliers de réparation et DIY, potager et poules.","gc"],
 ["Cours de cuisine à deux","cre",48.8730,2.3140,"Paris 8e","Ateliers de cuisine en 1 h ou 2 h (L'Atelier des Chefs et autres). Une sortie couple qui finit par un repas.","pc"],
 ["Ateliers céramique et artisans – Saint-Germain","cre",48.8970,2.0930,"Saint-Germain-en-Laye","L'office de tourisme Seine Saint-Germain recense céramistes et ateliers créatifs du coin : bon point de départ près de chez toi.","p"],
 ["Circuit Beltoise – karting","adr",48.7740,1.9800,"Trappes","Grande piste de karting outdoor à côté du circuit de vitesse. Sessions sans réserver la journée entière.","c"],
@@ -251,51 +257,51 @@ const ACT=[
 ["Arkose Montreuil","spo",48.8580,2.4380,"Montreuil","Salle de bloc avec cantine et bière artisanale. Escalade + apéro.","pc"],
 ["Bowl Center Orgeval","spo",48.9210,1.9810,"Orgeval","Bowling et billard à quelques minutes de chez toi.","pcn"],
 ["Bowling Mouffetard","spo",48.8428,2.3500,"Paris 5e","Petit bowling de quartier, ambiance rétro.","pc"],
-["Patinoire Pailleron","spo",48.8830,2.3800,"Paris 19e","Patinoire couverte ouverte toute l'année, soirées à thème.","pc"],
+["Patinoire Pailleron","spo",48.88086,2.37768,"Paris 19e","Patinoire couverte ouverte toute l'année, soirées à thème.","pc"],
 ["Piscine Joséphine Baker","spo",48.8355,2.3785,"Paris 13e","Piscine flottante sur la Seine, toit ouvrant l'été.","c"],
-["Stade de France – visite","spo",48.9245,2.3602,"Saint-Denis","Coulisses, vestiaires et pelouse du stade. Ou un match !","p"],
+["Stade de France – visite","spo",48.93748,2.36150,"Saint-Denis","Coulisses, vestiaires et pelouse du stade. Ou un match !","p"],
 ["Parc des Princes – visite","spo",48.8414,2.2530,"Paris 16e","Visite du stade du PSG, vestiaires et tribune présidentielle.","p"],
 ["Roland-Garros – visite","spo",48.8470,2.2490,"Paris 16e","Visite du stade et du court Philippe-Chatrier hors tournoi.",""],
 ["Rosa Bonheur","jeu",48.8790,2.3830,"Paris 19e","Guinguette dans les Buttes-Chaumont, apéro et danse.","c"],
 ["Le Perchoir Ménilmontant","jeu",48.8650,2.3850,"Paris 11e","Rooftop avec vue sur les toits de Paris.","c"],
-["Caveau de la Huchette","jeu",48.8526,2.3460,"Paris 5e","Cave à jazz et swing depuis les années 40, on y danse.","pc"],
-["Duc des Lombards","jeu",48.8592,2.3484,"Paris 1er","Club de jazz intimiste, concerts tous les soirs.","pc"],
-["Le Grand Rex","jeu",48.8705,2.3478,"Paris 2e","Le plus grand cinéma d'Europe, salle Art déco sous un ciel étoilé.","pc"],
-["Le Point Virgule","jeu",48.8577,2.3550,"Paris 4e","Petite salle de stand-up dans le Marais, jeunes humoristes.","pc"],
+["Caveau de la Huchette","jeu",48.85280,2.34630,"Paris 5e","Cave à jazz et swing depuis les années 40, on y danse.","pc"],
+["Duc des Lombards","jeu",48.85968,2.34857,"Paris 1er","Club de jazz intimiste, concerts tous les soirs.","pc"],
+["Le Grand Rex","jeu",48.87056,2.34767,"Paris 2e","Le plus grand cinéma d'Europe, salle Art déco sous un ciel étoilé.","pc"],
+["Le Point Virgule","jeu",48.85783,2.35693,"Paris 4e","Petite salle de stand-up dans le Marais, jeunes humoristes.","pc"],
 ["Théâtre Alexandre-Dumas","jeu",48.8970,2.0940,"Saint-Germain-en-Laye","Théâtre, concerts et humour près de chez toi.","pc"],
 ["Bateau-mouche sur la Seine","jeu",48.8640,2.3060,"Paris 8e","Croisière d'une heure, le soir quand les monuments s'illuminent.","c"],
-["Marché des Enfants Rouges","bar",48.8628,2.3615,"Paris 3e","Le plus vieux marché couvert de Paris, stands du monde entier.","c"],
+["Marché des Enfants Rouges","bar",48.86295,2.36216,"Paris 3e","Le plus vieux marché couvert de Paris, stands du monde entier.","c"],
 ["Marché d'Aligre","bar",48.8490,2.3780,"Paris 12e","Marché populaire et brocante, à faire le week-end matin.","g"],
 ["Puces de Saint-Ouen","bar",48.9010,2.3430,"Saint-Ouen","Le plus grand marché aux puces du monde, chiner du vintage.","gc"],
 ["Marché Notre-Dame","bar",48.8060,2.1300,"Versailles","Grand marché couvert et en plein air, superbe le dimanche matin.","gc"],
 ["Marché de Saint-Germain-en-Laye","bar",48.8975,2.0915,"Saint-Germain-en-Laye","Marché vivant en centre-ville, plusieurs matinées par semaine.","g"],
 ["La Fine Mousse","bar",48.8633,2.3787,"Paris 11e","Bar à bières artisanales avec beaucoup de tireuses.","c"],
-["Rooftop Galeries Lafayette","bar",48.8735,2.3320,"Paris 9e","Terrasse gratuite avec vue sur l'Opéra et la tour Eiffel.","gc"],
+["Rooftop Galeries Lafayette","bar",48.87320,2.33243,"Paris 9e","Terrasse gratuite avec vue sur l'Opéra et la tour Eiffel.","gc"],
 ["Cueillette de Chapet","bar",48.9680,1.9380,"Chapet","Cueillir ses fruits et légumes de saison, juste à côté de chez toi.","cn"],
 ["Cueillette de Gally","bar",48.8150,2.0700,"Saint-Cyr-l'École","Cueillette, ferme et animaux près de Versailles.","c"],
 ["Tour Eiffel","ins",48.8584,2.2945,"Paris 7e","Monter à pied jusqu'au 2e étage, puis l'ascenseur jusqu'au sommet.","c"],
-["Tour Montparnasse – 56e","ins",48.8421,2.3220,"Paris 15e","La meilleure vue sur Paris… car on y voit la tour Eiffel.","pc"],
+["Tour Montparnasse – 56e","ins",48.84227,2.32124,"Paris 15e","La meilleure vue sur Paris… car on y voit la tour Eiffel.","pc"],
 ["Passages couverts","ins",48.8660,2.3398,"Paris 2e","Galerie Vivienne, passage des Panoramas : Paris du XIXe à l'abri.","gpc"],
-["Deyrolle","ins",48.8566,2.3260,"Paris 7e","Cabinet de curiosités : animaux naturalisés, papillons, planches anciennes.","gp"],
-["Musée de la Chasse et de la Nature","ins",48.8610,2.3590,"Paris 3e","Musée étrange et poétique mêlant animaux et art contemporain.","p"],
+["Deyrolle","ins",48.85647,2.32639,"Paris 7e","Cabinet de curiosités : animaux naturalisés, papillons, planches anciennes.","gp"],
+["Musée de la Chasse et de la Nature","ins",48.86150,2.35862,"Paris 3e","Musée étrange et poétique mêlant animaux et art contemporain.","p"],
 ["Street art rue Dénoyez","ins",48.8720,2.3780,"Paris 20e","Petite rue entièrement couverte de graffitis à Belleville.","g"],
-["Zoo de Thoiry","ins",48.8656,1.7975,"Thoiry","Safari en voiture puis parc à pied, château et jardins.","c"],
+["Zoo de Thoiry","ins",48.86805,1.79014,"Thoiry","Safari en voiture puis parc à pied, château et jardins.","c"],
 ["Espace Rambouillet","ins",48.6780,1.8310,"Rambouillet","Animaux de la forêt en semi-liberté, spectacles de rapaces.","c"],
 ["France Miniature","ins",48.7745,1.9530,"Élancourt","Toute la France en maquettes. Plus drôle qu'on croit.","c"],
-["Musée Albert-Kahn et jardins","mus",48.8430,2.2290,"Boulogne-Billancourt","Jardin japonais, forêt vosgienne et photos couleur du monde entier prises il y a 100 ans.","pc"],
-["Musée Jacquemart-André","mus",48.8754,2.3107,"Paris 8e","Hôtel particulier plein de chefs-d'œuvre, et un café sublime sous plafond peint.","pc"],
-["Maison de Victor Hugo","mus",48.8547,2.3660,"Paris 4e","L'appartement de l'écrivain place des Vosges, collections gratuites.","gp"],
+["Musée Albert-Kahn et jardins","mus",48.84122,2.22863,"Boulogne-Billancourt","Jardin japonais, forêt vosgienne et photos couleur du monde entier prises il y a 100 ans.","pc"],
+["Musée Jacquemart-André","mus",48.87526,2.31087,"Paris 8e","Hôtel particulier plein de chefs-d'œuvre, et un café sublime sous plafond peint.","pc"],
+["Maison de Victor Hugo","mus",48.85482,2.36613,"Paris 4e","L'appartement de l'écrivain place des Vosges, collections gratuites.","gp"],
 ["Musée Bourdelle","mus",48.8435,2.3195,"Paris 15e","Ateliers et jardin de sculptures monumentales, collections gratuites.","gp"],
 ["Musée Zadkine","mus",48.8430,2.3330,"Paris 6e","Petite maison-atelier avec jardin caché près du Luxembourg. Gratuit.","gpc"],
 ["Musée Cognacq-Jay","mus",48.8590,2.3620,"Paris 3e","Art du XVIIIe dans un hôtel du Marais, gratuit et souvent désert.","gp"],
 ["Musée Gustave Moreau","mus",48.8780,2.3340,"Paris 9e","Maison-atelier du peintre et son incroyable escalier en colimaçon.","pc"],
 ["Musée Yves Saint Laurent","mus",48.8655,2.2985,"Paris 16e","Les ateliers du couturier, croquis et robes. Un must pour une fan de couture.","pc"],
-["Palais de Tokyo","mus",48.8640,2.2966,"Paris 16e","Art contemporain déjanté, ouvert tard le soir.","p"],
+["Palais de Tokyo","mus",48.86438,2.29353,"Paris 16e","Art contemporain déjanté, ouvert tard le soir.","p"],
 ["Grand Palais","mus",48.8661,2.3125,"Paris 8e","La nef de verre géante rouverte, grandes expositions.","p"],
 ["Musée de l'Homme","mus",48.8625,2.2878,"Paris 16e","Évolution humaine et vue sur la tour Eiffel depuis le café.","p"],
-["Musée Grévin","mus",48.8718,2.3422,"Paris 9e","Statues de cire de stars et palais des mirages.","pc"],
+["Musée Grévin","mus",48.87184,2.34197,"Paris 9e","Statues de cire de stars et palais des mirages.","pc"],
 ["Musée des Égouts","ins",48.8627,2.3023,"Paris 7e","Visite des vrais égouts de Paris sous le pont de l'Alma. Insolite garanti.","p"],
-["Musée de la Magie","ins",48.8545,2.3620,"Paris 4e","Caves voûtées pleines d'illusions, avec un tour de magie inclus.","pc"],
+["Musée de la Magie","ins",48.85312,2.36121,"Paris 4e","Caves voûtées pleines d'illusions, avec un tour de magie inclus.","pc"],
 ["Musée Fournaise","mus",48.8920,2.1600,"Chatou","Sur l'Île des Impressionnistes, là où Renoir a peint le Déjeuner des canotiers. Restaurant à côté.","c"],
 ["Musée Camille Pissarro","mus",49.0510,2.1000,"Pontoise","Petit musée sur les remparts, vue sur l'Oise.","p"],
 ["Musée de la Batellerie","mus",48.9925,2.0940,"Conflans-Sainte-Honorine","La vie des mariniers dans la capitale de la batellerie, au bord de la Seine.","p"],
@@ -308,25 +314,25 @@ const ACT=[
 ["Village de Montfort-l'Amaury","pat",48.7770,1.8100,"Montfort-l'Amaury","Ruelles, ruines de château et maison de Ravel. Un village de carte postale.","gc"],
 ["Moulin de Villeneuve","pat",48.5800,1.9400,"Saint-Arnoult-en-Yvelines","Maison d'Elsa Triolet et Aragon, parc au bord de la Rémarde.","c"],
 ["Salle du Jeu de Paume","pat",48.8010,2.1260,"Versailles","Là où est né le serment de 1789. Visite courte et méconnue.","p"],
-["Arènes de Lutèce","ins",48.8453,2.3527,"Paris 5e","Arène romaine du Ier siècle cachée entre les immeubles. Les gens y jouent à la pétanque.","g"],
-["Maison de Nicolas Flamel","ins",48.8634,2.3536,"Paris 3e","La plus vieille maison de Paris (1407), aujourd'hui un restaurant.","c"],
-["Immeuble Lavirotte","ins",48.8592,2.3012,"Paris 7e","Façade Art nouveau délirante en céramique, avec une porte sculptée.","g"],
-["Pagode Maison Loo","ins",48.8790,2.3070,"Paris 8e","Une pagode chinoise rouge en plein quartier haussmannien.","g"],
+["Arènes de Lutèce","ins",48.84514,2.35232,"Paris 5e","Arène romaine du Ier siècle cachée entre les immeubles. Les gens y jouent à la pétanque.","g"],
+["Maison de Nicolas Flamel","ins",48.86357,2.35316,"Paris 3e","La plus vieille maison de Paris (1407), aujourd'hui un restaurant.","c"],
+["Immeuble Lavirotte","ins",48.85913,2.30089,"Paris 7e","Façade Art nouveau délirante en céramique, avec une porte sculptée.","g"],
+["Pagode Maison Loo","ins",48.87669,2.30771,"Paris 8e","Une pagode chinoise rouge en plein quartier haussmannien.","g"],
 ["Rue des Degrés","ins",48.8690,2.3500,"Paris 2e","La plus petite rue de Paris : un escalier de 14 marches.","g"],
 ["Tunnel des Tuileries","ins",48.8620,2.3290,"Paris 1er","Ancien tunnel routier couvert de grandes fresques de street art.","g"],
 ["Statue de la Liberté – Île aux Cygnes","ins",48.8500,2.2798,"Paris 15e","La réplique de la statue au bout d'une île toute fine. Balade parfaite au coucher du soleil.","gc"],
 ["Le plus vieil arbre de Paris","ins",48.8520,2.3470,"Paris 5e","Un robinier planté en 1601, square Viviani, face à Notre-Dame.","g"],
-["Notre-Dame du Travail","ins",48.8350,2.3180,"Paris 14e","Église à charpente métallique apparente, comme une gare.","g"],
-["Pâtisserie Stohrer","food",48.8650,2.3470,"Paris 2e","Plus vieille pâtisserie de Paris, où serait né le baba au rhum.","c"],
-["Cimetière du Père-Lachaise","bal",48.8614,2.3933,"Paris 20e","Balade entre les tombes de Jim Morrison, Édith Piaf, Oscar Wilde. Étonnamment paisible.","g"],
+["Notre-Dame du Travail","ins",48.83619,2.31689,"Paris 14e","Église à charpente métallique apparente, comme une gare.","g"],
+["Pâtisserie Stohrer","food",48.86524,2.34684,"Paris 2e","Plus vieille pâtisserie de Paris, où serait né le baba au rhum.","c"],
+["Cimetière du Père-Lachaise","bal",48.85979,2.39084,"Paris 20e","Balade entre les tombes de Jim Morrison, Édith Piaf, Oscar Wilde. Étonnamment paisible.","g"],
 ["Ballon de Paris","ins",48.8410,2.2740,"Paris 15e","Montgolfière captive à 150 m au-dessus du parc André-Citroën.","c"],
 ["Illucity","adr",48.8930,2.3900,"Paris 19e","Parc de réalité virtuelle : zombies, escape games et laser en VR.","pc"],
-["The Exit – escape game Poissy","adr",48.9280,2.0470,"Poissy","Escape rooms à thème voyage, juste à côté de chez toi.","pcn"],
-["The Exit – escape game Saint-Germain","adr",48.8870,2.0690,"Saint-Germain-en-Laye","L'autre salle The Exit, avec d'autres scénarios.","pc"],
-["Parc Astérix","adr",49.1340,2.5710,"Plailly","Grands huit (Goudurix, Oziris), spectacles et ambiance gauloise.","c"],
+["The Exit – escape game Poissy","adr",48.93152,2.04115,"Poissy","Escape rooms à thème voyage, juste à côté de chez toi.","pcn"],
+["The Exit – escape game Saint-Germain","adr",48.89213,2.08191,"Saint-Germain-en-Laye","L'autre salle The Exit, avec d'autres scénarios.","pc"],
+["Parc Astérix","adr",49.10698,2.58372,"Plailly","Grands huit (Goudurix, Oziris), spectacles et ambiance gauloise.","c"],
 ["Disneyland Paris","adr",48.8722,2.7758,"Marne-la-Vallée","Deux parcs, Hyperspace Mountain et feux d'artifice. Loin de chez toi mais mythique.","c"],
 ["Sherwood Parc","adr",49.1300,2.3530,"Viarmes","Accrobranche et la plus longue tyrolienne d'Île-de-France.","c"],
-["Aquaboulevard","spo",48.8310,2.2780,"Paris 15e","Parc aquatique tropical avec toboggans, ouvert toute l'année.","pc"],
+["Aquaboulevard","spo",48.83279,2.27718,"Paris 15e","Parc aquatique tropical avec toboggans, ouvert toute l'année.","pc"],
 ["Piscine Pontoise","spo",48.8490,2.3530,"Paris 5e","Piscine Art déco à cabines sur deux étages, nocturnes.","pc"],
 ["Hammam de la Grande Mosquée","ins",48.8420,2.3560,"Paris 5e","Hammam traditionnel puis thé à la menthe dans le patio. Journées hommes et femmes séparées.","p"],
 ["Hippodrome ParisLongchamp","spo",48.8580,2.2310,"Paris 16e","Courses hippiques au bord du Bois de Boulogne, ambiance garantie les grands jours.","c"],
@@ -347,14 +353,14 @@ const ACT=[
 ["Stage découverte bijouterie","cre",48.8600,2.3600,"Paris","Stage court de bijouterie proposé par la Ville de Paris.","p"],
 ["La Seine Musicale","jeu",48.8247,2.2310,"Boulogne-Billancourt","Salle de concerts sur l'île Seguin, jardin sur le toit.","pc"],
 ["Paris La Défense Arena","jeu",48.8956,2.2290,"Nanterre","Concerts géants et matchs du Racing 92.","p"],
-["L'Olympia","jeu",48.8701,2.3281,"Paris 9e","La salle de concert mythique.","pc"],
-["Moulin Rouge","jeu",48.8841,2.3322,"Paris 18e","Revue de cabaret et French cancan. La sortie couple ultime.","pc"],
+["L'Olympia","jeu",48.87015,2.32836,"Paris 9e","La salle de concert mythique.","pc"],
+["Moulin Rouge","jeu",48.88402,2.33262,"Paris 18e","Revue de cabaret et French cancan. La sortie couple ultime.","pc"],
 ["Cirque d'Hiver","jeu",48.8630,2.3670,"Paris 11e","Spectacles de cirque dans un bâtiment de 1852.","pc"],
 ["Théâtre Montansier","jeu",48.8040,2.1280,"Versailles","Joli théâtre à l'italienne près du château.","pc"],
-["Petit Bain","jeu",48.8350,2.3770,"Paris 13e","Péniche-concert avec terrasse sur l'eau.","c"],
-["La Bellevilloise","jeu",48.8680,2.3910,"Paris 20e","Concerts, brunchs et soirées dans une ancienne coopérative.","pc"],
-["Ground Control","bar",48.8430,2.3780,"Paris 12e","Ancienne halle SNCF : food court, bars et expos.","gc"],
-["La Felicità","food",48.8340,2.3700,"Paris 13e","Immense food hall italien à Station F, dans des wagons.","c"],
+["Petit Bain","jeu",48.83491,2.37724,"Paris 13e","Péniche-concert avec terrasse sur l'eau.","c"],
+["La Bellevilloise","jeu",48.86841,2.39216,"Paris 20e","Concerts, brunchs et soirées dans une ancienne coopérative.","pc"],
+["Ground Control","bar",48.84374,2.38180,"Paris 12e","Ancienne halle SNCF : food court, bars et expos.","gc"],
+["La Felicità","food",48.83451,2.37063,"Paris 13e","Immense food hall italien à Station F, dans des wagons.","c"],
 ["Le Baron Rouge","bar",48.8494,2.3780,"Paris 12e","Bar à vin de quartier à côté du marché d'Aligre, on boit sur les tonneaux.","c"],
 ["Rue Sainte-Anne (ramen)","food",48.8660,2.3360,"Paris 1er","Le quartier japonais : ramen, udon, épiceries.","c"],
 ["Passage Brady","food",48.8710,2.3540,"Paris 10e","Le petit Inde de Paris, currys et lumière tamisée.","pc"],
@@ -362,39 +368,39 @@ const ACT=[
 ["Marché aux fleurs Reine-Elizabeth II","bar",48.8555,2.3470,"Paris 4e","Marché aux fleurs et aux oiseaux sur l'île de la Cité.","g"],
 ["Hippodrome de Saint-Cloud","spo",48.8610,2.2030,"Saint-Cloud","Courses de galop, entrée souvent pas chère.","c"],
 ["Guinguette Chez Gégène","jeu",48.8170,2.4700,"Joinville-le-Pont","Guinguette historique au bord de la Marne, bal musette.","c"],
-["L'As du Fallafel","food",48.8573,2.3590,"Paris 4e","Le falafel le plus célèbre de Paris, à emporter et à manger en marchant dans le Marais.","c"],
-["Miznon","food",48.8562,2.3593,"Paris 4e","Pitas israéliennes généreuses, le chou-fleur rôti entier est culte.","c"],
-["Jay's Pizza","food",48.8703,2.3530,"Paris 10e","Pizza new-yorkaise à la part : pepperoni, ou sauce vodka.","c"],
-["Meshuga","food",48.8420,2.3300,"Paris 6e","Hot-dogs et sandwichs façon deli new-yorkais, même un sandwich au homard.","c"],
-["Crêperie Genia","food",48.8435,2.3497,"Paris 5e","Crêpes sucrées et salées à emporter, rue Mouffetard.","c"],
-["Le Camion qui fume","food",48.8650,2.3770,"Paris 11e","Smash burgers et tenders, le pionnier du burger à Paris.","c"],
-["Daily Syrien","food",48.8680,2.3480,"Paris 2e","Cuisine syrienne de rue, rapide et pas chère.","c"],
-["Deux fois plus de piment","food",48.8610,2.3690,"Paris 11e","Sichuanais qui pique vraiment : poisson en marmite, poulet kung pao.","pc"],
-["La Porteña","food",48.8850,2.3460,"Paris 18e","Empanadas argentines et viandes grillées au pied de Montmartre.","c"],
-["K-Town","food",48.8430,2.3110,"Paris 15e","Street food coréenne : corn dogs, poulet frit, tteok grillé.","c"],
-["Mangez et cassez-vous","food",48.8540,2.3950,"Paris 11e","Sandwichs énormes au nom culte, plusieurs adresses.","c"],
-["Bouillon Chartier","food",48.8720,2.3434,"Paris 9e","Brasserie de 1896, grande salle d'époque et plats français à petits prix. Pas de réservation : faire la queue.","pc"],
-["Bouillon Pigalle","food",48.8823,2.3380,"Paris 18e","Œuf mayo, bourguignon, profiteroles, à prix mini.","pc"],
-["Berthillon","food",48.8517,2.3568,"Île Saint-Louis","Le glacier le plus célèbre de Paris, à emporter sur les quais.","c"],
-["Du Pain et des Idées","food",48.8708,2.3630,"Paris 10e","Boulangerie d'époque, l'escargot pistache-chocolat est mythique.","c"],
-["Breizh Café","food",48.8608,2.3628,"Paris 3e","Galettes bretonnes et cidres pointus dans le Marais.","pc"],
-["Angelina","food",48.8650,2.3285,"Paris 1er","Le chocolat chaud ultra épais et le Mont-Blanc, sous les arcades de Rivoli.","pc"],
-["Pho 14","food",48.8270,2.3600,"Paris 13e","Bouillon pho vietnamien réputé, avenue de Choisy.","pc"],
-["Chez Gladines","food",48.8280,2.3500,"Paris 13e","Cuisine basque généreuse et pas chère à la Butte-aux-Cailles.","pc"],
-["Pink Mamma","food",48.8820,2.3320,"Paris 9e","Trattoria sur 4 étages avec verrière végétale. Très instagrammable.","pc"],
+["L'As du Fallafel","food",48.85741,2.35906,"Paris 4e","Le falafel le plus célèbre de Paris, à emporter et à manger en marchant dans le Marais.","c"],
+["Miznon","food",48.85716,2.35893,"Paris 4e","Pitas israéliennes généreuses, le chou-fleur rôti entier est culte.","c"],
+["Jay's Pizza","food",48.87092,2.35213,"Paris 10e","Pizza new-yorkaise à la part : pepperoni, ou sauce vodka.","c"],
+["Meshuga","food",48.84462,2.33205,"Paris 6e","Hot-dogs et sandwichs façon deli new-yorkais, même un sandwich au homard.","c"],
+["Crêperie Genia","food",48.84416,2.34938,"Paris 5e","Crêpes sucrées et salées à emporter, rue Mouffetard.","c"],
+["Le Camion qui fume","food",48.86496,2.37454,"Paris 11e","Smash burgers et tenders, le pionnier du burger à Paris.","c"],
+["Daily Syrien","food",48.86652,2.34730,"Paris 2e","Cuisine syrienne de rue, rapide et pas chère.","c"],
+["Deux fois plus de piment","food",48.86155,2.37056,"Paris 11e","Sichuanais qui pique vraiment : poisson en marmite, poulet kung pao.","pc"],
+["La Porteña","food",48.88676,2.34708,"Paris 18e","Empanadas argentines et viandes grillées au pied de Montmartre.","c"],
+["K-Town","food",48.84322,2.31326,"Paris 15e","Street food coréenne : corn dogs, poulet frit, tteok grillé.","c"],
+["Mangez et cassez-vous","food",48.85403,2.39502,"Paris 11e","Sandwichs énormes au nom culte, plusieurs adresses.","c"],
+["Bouillon Chartier","food",48.87192,2.34304,"Paris 9e","Brasserie de 1896, grande salle d'époque et plats français à petits prix. Pas de réservation : faire la queue.","pc"],
+["Bouillon Pigalle","food",48.88258,2.33745,"Paris 18e","Œuf mayo, bourguignon, profiteroles, à prix mini.","pc"],
+["Berthillon","food",48.85172,2.35672,"Île Saint-Louis","Le glacier le plus célèbre de Paris, à emporter sur les quais.","c"],
+["Du Pain et des Idées","food",48.87119,2.36291,"Paris 10e","Boulangerie d'époque, l'escargot pistache-chocolat est mythique.","c"],
+["Breizh Café","food",48.86062,2.36184,"Paris 3e","Galettes bretonnes et cidres pointus dans le Marais.","pc"],
+["Angelina","food",48.86508,2.32843,"Paris 1er","Le chocolat chaud ultra épais et le Mont-Blanc, sous les arcades de Rivoli.","pc"],
+["Pho 14","food",48.82641,2.35952,"Paris 13e","Bouillon pho vietnamien réputé, avenue de Choisy.","pc"],
+["Chez Gladines","food",48.82879,2.35063,"Paris 13e","Cuisine basque généreuse et pas chère à la Butte-aux-Cailles.","pc"],
+["Pink Mamma","food",48.88191,2.33451,"Paris 9e","Trattoria sur 4 étages avec verrière végétale. Très instagrammable.","pc"],
 ["Le Train Bleu","food",48.8448,2.3735,"Paris 12e","Restaurant Belle Époque somptueux dans la gare de Lyon. Pour une occasion.","pc"],
-["Higuma","food",48.8660,2.3365,"Paris 1er","Ramen et gyoza au comptoir rue Sainte-Anne, rapide et pas cher.","pc"],
-["Pavillon Henri IV","food",48.8985,2.0975,"Saint-Germain-en-Laye","Restaurant historique avec vue sur toute la vallée de la Seine. Dîner de fête.","pc"],
+["Higuma","food",48.86660,2.33576,"Paris 1er","Ramen et gyoza au comptoir rue Sainte-Anne, rapide et pas cher.","pc"],
+["Pavillon Henri IV","food",48.89784,2.10033,"Saint-Germain-en-Laye","Restaurant historique avec vue sur toute la vallée de la Seine. Dîner de fête.","pc"],
 ["Cazaudehore","food",48.9080,2.0870,"Saint-Germain-en-Laye","Grande maison en lisière de forêt, terrasse sous les arbres l'été.","c"],
 ["Boulevard Beirut","food",48.9295,2.0450,"Poissy","Libanais près de la collégiale, idéal à emporter aussi.","cn"],
-["La Casa – bord de Seine","food",48.9555,1.9980,"Médan","Brasserie, cocktails et grande terrasse en bois sur la Seine, plus des cabines de karaoké privées. Fermé lundi et mardi.","cn"],
-["La Guinguette de Villennes","food",48.9420,2.0050,"Villennes-sur-Seine","Trois terrasses au bord de l'eau, pizzas, burgers et soirées musicales. Ouverte en saison seulement.","csn"],
+["La Casa – bord de Seine","food",48.95416,1.99809,"Médan","Brasserie, cocktails et grande terrasse en bois sur la Seine, plus des cabines de karaoké privées. Fermé lundi et mardi.","cn"],
+["La Guinguette de Villennes","food",48.93123,2.00723,"Villennes-sur-Seine","Trois terrasses au bord de l'eau, pizzas, burgers et soirées musicales. Ouverte en saison seulement.","csn"],
 ["La Ménagerie du Roi","food",48.8000,2.0640,"Saint-Cyr-l'École","Brasserie à burgers du champion de France du burger, bières craft.","c"],
 ["Crêperie de Gally","food",48.8150,2.0710,"Saint-Cyr-l'École","Crêpes de saison à la Ferme de Gally, à combiner avec la cueillette.","c"],
 ["L'Auberge du Vieux Marly","food",48.8720,2.0930,"Marly-le-Roi","Auberge de village, ardoise maison et terrasse ombragée.","c"],
 ["Le Coq de Bougival","food",48.8650,2.1400,"Bougival","Cuisine généreuse dans une maison historique, grande terrasse l'été.","c"],
 ["La Maison Fournaise (restaurant)","food",48.8925,2.1605,"Chatou","La guinguette des impressionnistes sur l'île, au bord de l'eau.","c"],
-["La Place – crêperie","food",48.8040,2.1270,"Versailles","Galettes généreuses et terrasse face au château.","c"],
+["La Place – crêperie","food",48.80498,2.12696,"Versailles","Galettes généreuses et terrasse face au château.","c"],
 ["Les Chasses – Vaux de Cernay","food",48.6805,1.9410,"Cernay-la-Ville","Restaurant dans un manoir près de l'abbaye, terrasse cachée.","c"],
 ["Cavrosa","food",48.7070,2.0390,"Chevreuse","Crêperie aux produits locaux des Yvelines, après une rando dans la vallée.","c"],
 ["Le Panoramique","food",49.0170,1.6050,"Rolleboise","Restaurant étoilé avec vue panoramique sur la Seine. Grande occasion.","pc"],
@@ -410,7 +416,7 @@ const ACT=[
 ["Créer son parfum","cre",48.8620,2.3400,"Paris 1er","Atelier création de parfum guidé par un nez, flacon à emporter (Funbooker).","pc"],
 ["Peinture sur céramique & apéro","cre",48.8600,2.2750,"Paris 16e","Atelier peinture sur céramique avec apéro (Funbooker).","pc"],
 ["Puzz","jeu",48.8690,2.3450,"Paris 2e","Café-bar à puzzles, avec défis chronométrés.","pc"],
-["Les Grands Gamins","jeu",48.8690,2.3480,"Paris 2e","Bar à jeux avec plus de 450 jeux de société et soirées à thème.","pc"],
+["Les Grands Gamins","jeu",48.86804,2.34620,"Paris 2e","Bar à jeux avec plus de 450 jeux de société et soirées à thème.","pc"],
 ["The Good Game","jeu",48.8680,2.3500,"Paris 2e","Bar avec plus de 800 jeux de société, on t'explique les règles.","pc"],
 ["Loufoque","jeu",48.8770,2.3400,"Paris 9e","Environ 900 jeux de société, cocktails et plats maison.","pc"],
 ["La Taverne de Fwinax","jeu",48.8440,2.3900,"Paris 12e","Bar à jeux, jeux de rôle et cartes, bières craft.","pc"],
@@ -423,9 +429,9 @@ const ACT=[
 ["Les Petites Flèches","jeu",48.8600,2.3780,"Paris 11e","Bar à fléchettes connectées, bière craft et mezze.","pc"],
 ["Gossima","jeu",48.8580,2.3720,"Paris 11e","Bar à ping-pong.","pc"],
 ["Magnetic","jeu",48.8720,2.3570,"Paris 10e","Karaoké, blind tests, quiz et fléchettes connectées.","pc"],
-["Max Linder Panorama","jeu",48.8712,2.3477,"Paris 9e","Cinéma à écran géant sur trois niveaux, son incroyable.","pc"],
-["Studio 28","jeu",48.8860,2.3350,"Paris 18e","Cinéma historique de Montmartre, jardin-bar caché.","pc"],
-["Sim Drivers","adr",48.8520,2.3400,"Paris 6e","Simulateurs F1, GT et rallye sur plateformes mobiles, sessions de 15 à 45 min.","pc"],
+["Max Linder Panorama","jeu",48.87136,2.34490,"Paris 9e","Cinéma à écran géant sur trois niveaux, son incroyable.","pc"],
+["Studio 28","jeu",48.88615,2.33535,"Paris 18e","Cinéma historique de Montmartre, jardin-bar caché.","pc"],
+["Sim Drivers","adr",48.85091,2.33870,"Paris 6e","Simulateurs F1, GT et rallye sur plateformes mobiles, sessions de 15 à 45 min.","pc"],
 ["Laser Games Action","adr",48.9680,1.8730,"Flins-sur-Seine","Laser game à quelques minutes de chez toi.","pcn"],
 ["Laser Game Evolution Sartrouville","adr",48.9400,2.1700,"Sartrouville","Laser game en équipe.","pc"],
 ["Paintball Zone","adr",48.9400,2.0300,"Poissy","Paintball près de chez toi, en groupe.","n"],
@@ -449,7 +455,33 @@ const ACT=[
 ["Village de Noël des Champs-Élysées","bar",48.8675,2.3150,"Paris 8e","Chalets et patinoire, jusqu'au 4 janvier 2027.","cs"],
 ["Marché de Noël des Tuileries","bar",48.8635,2.3270,"Paris 1er","Grand marché de Noël et manèges, jusqu'au 3 janvier 2027.","cs"],
 ["Patinoire de Rambouillet","adr",48.6440,1.8300,"Rambouillet","Patinoire éphémère place Félix-Faure pendant les fêtes.","cs"],
-["Patinoire One Nation Paris","adr",48.8200,1.9850,"Les Clayes-sous-Bois","Patinoire au village outlet pendant les fêtes.","cs"]
+["Patinoire One Nation Paris","adr",48.8200,1.9850,"Les Clayes-sous-Bois","Patinoire au village outlet pendant les fêtes.","cs"],
+["Parc Meissonier","bal",48.9325,2.0420,"Poissy","Parc de 10 hectares au bord de la Seine, avec un lac et des allées ombragées.","gn"],
+["Pont ancien de Poissy","ins",48.9340,2.0475,"Poissy","Vieux pont médiéval coupé au milieu de la Seine, belle balade au coucher du soleil.","gn"],
+["Collégiale Notre-Dame de Poissy","pat",48.9300,2.0440,"Poissy","Église romane et gothique du XIIe siècle, vitraux et sculptures.","gn"],
+["Koezio Cergy","adr",49.0330,2.0700,"Cergy","Parc d'aventure indoor en équipe : parcours, escape games et réalité virtuelle.","pc"],
+["Golf de Villennes","spo",48.9450,1.9900,"Villennes-sur-Seine","Golf pour tous niveaux avec cours et restaurant.","n"],
+["Golf de Saint-Germain","spo",48.9100,2.0800,"Saint-Germain-en-Laye","Grand parcours en forêt, réputé pour ses greens.",""],
+["Climbing District – église","spo",48.8430,2.3080,"Paris 15e","Salle d'escalade installée dans une ancienne église.","pc"],
+["Climbing District Saint-Lazare","spo",48.8760,2.3250,"Paris 8e","Salle d'escalade dans une ancienne chapelle cachée.","pc"],
+["Collège des Bernardins","pat",48.8490,2.3530,"Paris 5e","Bâtiment médiéval du XIIIe, expositions gratuites et café.","gp"],
+["Hôtel de la Païva","ins",48.8710,2.3060,"Paris 8e","Hôtel particulier extravagant des Champs-Élysées, en visite guidée.","pc"],
+["Madame Arthur","jeu",48.8825,2.3390,"Paris 18e","Cabaret mythique de Pigalle, spectacles puis soirée.","pc"],
+["Thoiry Lumières Sauvages","ins",48.8670,1.7920,"Thoiry","Parcours lumineux nocturne autour du monde, jusqu'en mars 2027.","cs"],
+["L'Odyssée Lumineuse","bal",48.8385,2.4415,"Parc floral, Paris 12e","Parcours de 1 200 lanternes, jusqu'en janvier 2027.","cs"],
+["Village fantôme de Goussainville","ins",49.0320,2.4640,"Goussainville","Vieux village presque abandonné près de Roissy. Très insolite.","g"],
+["Stage de pilotage supercar","adr",48.7720,1.9830,"Trappes","Piloter une Ferrari, une Lamborghini ou une McLaren sur le circuit.","c"],
+["Baptême en hélicoptère","adr",48.7490,2.1100,"Toussus-le-Noble","Survol en hélicoptère ou initiation au pilotage.","c"],
+["Réalité virtuelle et escape game VR","adr",48.9480,2.0400,"Carrières-sous-Poissy","Salle de VR et escape game virtuel tout près de chez toi.","pcn"],
+["Randonnée en quad","adr",48.8650,1.7900,"Thoiry","Balade en quad dans la campagne.","c"],
+["Stage de survie","adr",49.0450,1.8300,"Montalet-le-Bois","Stage de survie de deux jours en forêt, version aventure.",""],
+["Spa privatif en duo","ins",48.9800,2.0000,"Triel-sur-Seine","Spa privatisé pour deux, juste à côté de chez toi.","pcn"],
+["Hammam, sauna et jacuzzi","ins",48.8200,1.9500,"Plaisir","Spa avec hammam et massages en duo.","pc"],
+["Atelier floral","cre",48.8980,2.0920,"Saint-Germain-en-Laye","Atelier de composition florale.","p"],
+["Atelier savon et cosmétiques","cre",48.7200,1.9500,"Lévis-Saint-Nom","Fabriquer ses savons à froid et cosmétiques bio.","p"],
+["Ferme du Piqueur","ins",48.8460,2.1700,"Garches","Ferme pédagogique avec animaux et métiers d'autrefois.","c"],
+["Piscine Roger Le Gall","spo",48.8430,2.4090,"Paris 12e","Piscine avec bassin extérieur l'été.",""],
+["Jumpman","spo",48.8750,2.2930,"Paris 17e","Cours de fitness sur trampoline.","p"]
 ];
 const CLUB=[
 ["Paris Ateliers","man",48.8560,2.3520,"Paris (plusieurs lieux)","Cours annuels de la Ville de Paris : céramique, couture, ébénisterie, bijou, reliure, dessin… Inscriptions en général fin juin puis septembre, tarif selon revenus.",""],
@@ -479,6 +511,8 @@ const CLUB=[
 ["Société d'Équitation de Vernouillet","sp",48.9720,1.9800,"Vernouillet","Cours d'équitation collectifs ou particuliers à l'année, juste à côté de chez toi.","n"],
 ["Club Hippique de Versailles","sp",48.8100,2.1100,"Versailles","Cours pour tous âges avec accès direct à la forêt.",""],
 ["Les Pousse-Cailloux d'Andrésy","ben",48.9850,2.0580,"Andrésy","Club de randonnée affilié à la FFRandonnée : sorties en groupe, idéal pour rencontrer du monde.","n"],
+["Compagnie Excalibur Yvelines","sp",48.9300,2.0430,"Poissy","Club d'escrime médiévale et d'arts martiaux historiques.","n"],
+["SalsaNueva","dan",48.8480,2.3960,"Paris 12e et 20e","École de danses latines : salsa, bachata, kizomba.","c"],
 ["Bar à jeux – soirées régulières","ben",48.8690,2.3480,"Paris 2e","Les bars à jeux (Les Grands Gamins, The Good Game…) organisent des soirées à thème : top pour se faire des amis.",""]
 ];
 // adresse | site (quand connus)
@@ -621,23 +655,29 @@ const INFO={
 "Patinoire de Rambouillet":["Place Félix-Faure, 78120 Rambouillet",""],
 "Adidas Arena – Paris Basketball":["Porte de la Chapelle, 75018 Paris","parisbasketball.com"]
 };
+const FOOD=[["Sugo", "it", 48.86893, 2.33623, "Paris 2e", "Pâtes fraîches et cinq sauces classiques, rapide et bon.", "g", "16 rue Saint-Augustin, 75002 Paris"], ["Faggio", "it", 48.88161, 2.34663, "Paris 9e", "Pizzas napolitaines cuites au bois de hêtre, vins nature.", "c", "72 rue Marguerite de Rochechouart, 75009 Paris"], ["La Vittoria", "it", 48.86507, 2.35987, "Paris 3e", "Pizzeria napolitaine familiale, tomates San Marzano.", "c", "173 rue du Temple, 75003 Paris"], ["Gruppomimo", "it", 48.87073, 2.34266, "Paris 2e", "Pâtes siciliennes finies dans une meule de pecorino.", "c", "157 rue Montmartre, 75002 Paris"], ["Ma !", "it", 48.87152, 2.33634, "Paris 9e", "Le « bouillon » italien : cuisine populaire à petits prix.", "g", "28 boulevard des Italiens, 75009 Paris"], ["Nonno Matteo", "it", 48.87297, 2.34319, "Paris 9e", "Pizzas romaines ultra-fines et pâtes fraîches.", "g", "18 rue du Faubourg Montmartre, 75009 Paris"], ["Les Amis des Messina", "it", 48.8669, 2.34845, "Paris 2e", "Pâtes maison siciliennes, gelato et coin épicerie.", "", "81 rue Réaumur, 75002 Paris"], ["Peppe", "it", 48.88101, 2.34, "Paris 9e", "Pizza napolitaine primée et babà au rhum (plusieurs adresses).", "c", "61 rue des Martyrs, 75009 Paris"], ["Pizza di Loretta", "it", 48.88067, 2.34409, "Paris 9e", "Pizza romaine à la part et focaccias.", "ge", "62 rue Rodier, 75009 Paris"], ["Zapi", "it", 48.86514, 2.3305, "Paris 1er", "Pizza romaine croustillante et cacio e pepe, déco rétro.", "c", "7 rue du 29 Juillet, 75001 Paris"], ["L'Enoteca", "it", 48.85335, 2.36177, "Paris 4e", "Immense cave à vins italiens, pâtes à la truffe.", "c", "25 rue Charles V, 75004 Paris"], ["Piccola Mia", "it", 48.86642, 2.36524, "Paris 11e", "Trattoria festive : pizzas, cocktails, ambiance club.", "c", "4 place de la République, 75011 Paris"], ["Bianca Trattoria", "it", 48.86906, 2.33982, "Paris 2e", "Pappardelle, pizzas et brunch buffet italien.", "c", "2 rue du Quatre-Septembre, 75002 Paris"], ["Essenza", "it", 48.9304, 2.04121, "Poissy", "Pizzas, pâtes et risottos en centre-ville.", "", "45 rue du Général de Gaulle, 78300 Poissy"], ["Le Soprano", "it", 48.92858, 2.04423, "Poissy", "L'italien le plus populaire de Poissy.", "", "109 rue du Général de Gaulle, 78300 Poissy"], ["Mamma Mia Pinseria", "it", 48.99124, 2.08902, "Conflans-Sainte-Honorine", "Pinsa romaine et terrasse sur la Seine.", "c", "6 quai de la République, 78700 Conflans-Sainte-Honorine"], ["Il Invito Ristorante", "it", 48.8954, 2.09338, "Saint-Germain-en-Laye", "Trattoria : pizza au feu de bois et pâtes maison.", "", "44 rue de Paris, 78100 Saint-Germain-en-Laye"], ["La Villa César", "it", 48.99914, 1.91668, "Les Mureaux", "Pizzeria au feu de bois ouverte tous les jours.", "", "59 rue Pierre Leroy, 78130 Les Mureaux"], ["Salvami", "it", 48.98859, 1.71816, "Mantes-la-Jolie", "Pizzas napolitaines aux produits importés d'Italie.", "", "19 rue Porte aux Saints, 78200 Mantes-la-Jolie"], ["Kotteri Ramen Naritake", "jp", 48.86671, 2.33682, "Paris 1er", "Ramen au bouillon très riche, file d'attente garantie.", "g", "31 rue des Petits-Champs, 75001 Paris"], ["Nodaïwa", "jp", 48.86438, 2.33324, "Paris 1er", "Spécialiste de l'anguille grillée, maison venue de Tokyo.", "", "272 rue Saint-Honoré, 75001 Paris"], ["Kokoya", "jp", 48.88331, 2.32342, "Paris 17e", "Petit comptoir à sushis, sashimis et bentos.", "", "5 rue des Batignolles, 75017 Paris"], ["Côté Sushi Poissy", "jp", 48.93009, 2.04168, "Poissy", "Sushis et ceviche façon nikkei (japonais-péruvien).", "", "55 rue du Général de Gaulle, 78300 Poissy"], ["Sushi Taro", "jp", 48.92916, 2.04271, "Poissy", "Sushis, makis et plats chauds maison.", "e", "1 avenue des Ursulines, 78300 Poissy"], ["Naruto", "jp", 48.9897, 1.7133, "Mantes-la-Jolie", "Sushis, yakitoris et poke bowls.", "e", "16 avenue de la République, 78200 Mantes-la-Jolie"], ["Sushi Les Mureaux", "jp", 48.99748, 1.91058, "Les Mureaux", "Le sushi le plus noté des Mureaux, surtout le soir.", "e", "7 rue de Seine, 78130 Les Mureaux"], ["Trois fois plus de piment", "as", 48.86275, 2.35234, "Paris 3e", "Nouilles du Sichuan, tu choisis ton niveau de piment.", "g", "184 rue Saint-Martin, 75003 Paris"], ["La Taverne de Zhao", "as", 48.87314, 2.36037, "Paris 10e", "Cuisine de Xi'an dans une toute petite salle.", "g", "49 rue des Vinaigriers, 75010 Paris"], ["Bistrot Mee", "as", 48.86445, 2.33398, "Paris 1er", "Coréen convivial aux plats bien relevés.", "", "5 rue d'Argenteuil, 75001 Paris"], ["Soon Grill", "as", 48.85806, 2.36733, "Paris 3e", "Barbecue coréen à table, bulgogi et bibimbap.", "c", "78 rue des Tournelles, 75003 Paris"], ["L'Arbre de Sel", "as", 48.84476, 2.31867, "Paris 15e", "Coréen zen avec une carte d'alcools coréens.", "c", "138 rue de Vaugirard, 75015 Paris"], ["Kaizen", "as", 48.82702, 2.33231, "Paris 14e", "Thaï savoureux et pas cher.", "g", "91 rue de la Tombe-Issoire, 75014 Paris"], ["Kapunka", "as", 48.87103, 2.34168, "Paris 2e", "Thaï sans gluten avec options vegan.", "", "38 passage des Panoramas, 75002 Paris"], ["Chào bà", "as", 48.83329, 2.35511, "Paris 13e", "Vietnamien : rouleaux frais et options végé.", "g", "14 rue Coypel, 75013 Paris"], ["Pho Tai", "as", 48.82214, 2.36139, "Paris 13e", "Pho généreux et pas cher.", "g", "13 rue Philibert Lucot, 75013 Paris"], ["Les Trois Crabes", "as", 48.84822, 2.38802, "Paris 12e", "Cuisine familiale du nord du Vietnam.", "g", "17 rue Claude Tillier, 75012 Paris"], ["BOLKIRI", "as", 48.99296, 1.9104, "Les Mureaux", "Street food vietnamienne très bien notée.", "ge", "101 rue Paul Doumer, 78130 Les Mureaux"], ["Le Mékong", "as", 48.98791, 2.07375, "Conflans-Sainte-Honorine", "Thaï et cambodgien, terrasse sur la confluence.", "", "15 cours de Chimay, 78700 Conflans-Sainte-Honorine"], ["Maï Thaï", "as", 48.99155, 1.71958, "Mantes-la-Jolie", "Thaï, laotien et vietnamien familial.", "", "2 rue Conrad Kilian, 78200 Mantes-la-Jolie"], ["La Table Saint Germain", "as", 48.89588, 2.09079, "Saint-Germain-en-Laye", "Canard laqué et dim sum.", "", "6 rue des Joueries, 78100 Saint-Germain-en-Laye"], ["My Little Warung", "as", 48.98904, 1.7115, "Mantes-la-Jolie", "Wok et pad thaï, avec terrasse.", "", "Place Henri Dunant, 78200 Mantes-la-Jolie"], ["Kashmir House", "in", 48.87705, 2.35226, "Paris 10e", "Indo-pakistanais : poulet tandoori, agneau Kashmir.", "g", "36 rue de Chabrol, 75010 Paris"], ["Aarchna", "in", 48.87239, 2.39936, "Paris 20e", "Ambiance Bollywood depuis vingt ans.", "c", "19 rue du Télégraphe, 75020 Paris"], ["Baranaan", "in", 48.8695, 2.35569, "Paris 10e", "Indien végétarien et cocktails épicés.", "c", "7 rue du Faubourg Saint-Martin, 75010 Paris"], ["Spice Route", "in", 48.93128, 2.0534, "Poissy", "Biryani, curries et naans, très bien noté.", "", "109 avenue du Maréchal Foch, 78300 Poissy"], ["Rajmahal", "in", 48.93372, 2.05232, "Poissy", "Indien du nord avec terrasse.", "", "94 boulevard Devaux, 78300 Poissy"], ["Shayan Palace", "in", 48.99035, 1.71088, "Mantes-la-Jolie", "Tandoori et curries halal.", "", "8 boulevard du Maréchal Juin, 78200 Mantes-la-Jolie"], ["Bistro Ceylan", "in", 48.99, 1.71683, "Mantes-la-Jolie", "Franco-sri-lankais : curry maison et dhal.", "", "3 rue de Colmar, 78200 Mantes-la-Jolie"], ["Em Sherif Café", "lb", 48.87539, 2.31424, "Paris 8e", "Mezzés et grillades libanais raffinés.", "c", "134 boulevard Haussmann, 75008 Paris"], ["Afendi", "lb", 48.87375, 2.35511, "Paris 10e", "Recettes familiales libanaises, brunch le week-end.", "", "84 rue du Faubourg Saint-Denis, 75010 Paris"], ["L'Artisan Libanais", "lb", 48.87378, 2.38469, "Paris 19e", "Mezzés colorés et pas chers.", "g", "91 rue de Belleville, 75019 Paris"], ["Qasti", "lb", 48.86385, 2.3527, "Paris 3e", "Libanais façon bistrot par un chef étoilé.", "", "205 rue Saint-Martin, 75003 Paris"], ["Ya Bayté", "lb", 48.85122, 2.35006, "Paris 5e", "Falafels, houmous et shawarma, une institution.", "ge", "1 rue des Grands Degrés, 75005 Paris"], ["Falafel Café", "lb", 48.86241, 2.35224, "Paris 3e", "Libanais cosy, plein d'options vegan.", "ge", "1 rue Bernard de Clairvaux, 75003 Paris"], ["La Médina", "lb", 48.93421, 2.05621, "Poissy", "Marocain façon riad : tajines et couscous.", "", "94 boulevard Robespierre, 78300 Poissy"], ["Al Crystal", "lb", 48.89799, 2.08949, "Saint-Germain-en-Laye", "Mezzés libanais à partager.", "", "58 rue de Poissy, 78100 Saint-Germain-en-Laye"], ["Le Jardin des Saveurs", "lb", 48.98803, 1.71782, "Mantes-la-Jolie", "Libanais avec vue sur la Seine.", "", "36 rue Porte aux Saints, 78200 Mantes-la-Jolie"], ["Le Palais de Souss", "lb", 48.9935, 1.69917, "Mantes-la-Jolie", "Couscous et tajines dans un décor de mosaïques.", "", "164 boulevard du Maréchal Juin, 78200 Mantes-la-Jolie"], ["La Rose des Sables", "lb", 48.99726, 2.10087, "Conflans-Sainte-Honorine", "Marocain familial, service continu.", "", "33 boulevard Armand-Leprince, 78700 Conflans-Sainte-Honorine"], ["Restaurant Onur", "lb", 48.99548, 1.9105, "Les Mureaux", "Grill turc au feu de bois, lahmacun et pain du jour.", "ge", "34 rue Paul Doumer, 78130 Les Mureaux"], ["Godjo", "af", 48.84765, 2.34798, "Paris 5e", "Éthiopien : injera à partager avec les mains.", "c", "8 rue de l'École Polytechnique, 75005 Paris"], ["Soré", "af", 48.87141, 2.36333, "Paris 10e", "Cantine panafricaine avec épicerie.", "g", "6 rue de Marseille, 75010 Paris"], ["BMK", "af", 48.87462, 2.35656, "Paris 10e", "Cuisine d'Afrique de l'Ouest, options vegan.", "g", "14 rue de la Fidélité, 75010 Paris"], ["Villa Maasaï", "af", 48.87153, 2.33845, "Paris 2e", "Immense restaurant africain avec spectacles.", "c", "9 boulevard des Italiens, 75002 Paris"], ["Waly-Fay", "af", 48.85429, 2.38186, "Paris 11e", "Plats d'Afrique de l'Ouest dans un loft.", "c", "6 rue Godefroy-Cavaignac, 75011 Paris"], ["Massawa", "af", 48.88139, 2.36291, "Paris 10e", "Plateaux érythréens à manger avec les mains.", "g", "22 rue Château-Landon, 75010 Paris"], ["Kaz d'Épices", "af", 48.933, 2.04685, "Poissy", "Créole et antillais : colombo et accras.", "", "36 boulevard Robespierre, 78300 Poissy"], ["Le Bateau Chocolaté", "af", 48.99149, 2.09085, "Conflans-Sainte-Honorine", "Créole sur une péniche, soirées à thème et brunch le dimanche.", "c", "Place Fouillère, 78700 Conflans-Sainte-Honorine"], ["Taco Mesa", "mx", 48.8736, 2.34801, "Paris 10e", "Taqueria aux tortillas faites main.", "ge", "40 rue du Faubourg Poissonnière, 75010 Paris"], ["Distrito Francés", "mx", 48.86955, 2.35601, "Paris 10e", "Mexicain fusion dans un décor de village.", "", "10 rue du Faubourg Saint-Martin, 75010 Paris"], ["Anahuacalli", "mx", 48.84988, 2.35043, "Paris 5e", "Mexicain traditionnel près de Notre-Dame.", "c", "30 rue des Bernardins, 75005 Paris"], ["El Nopal", "mx", 48.87783, 2.36515, "Paris 10e", "Tacos à emporter.", "ge", "3 rue Eugène Varlin, 75010 Paris"], ["Candelaria", "mx", 48.86299, 2.36401, "Paris 3e", "Taqueria devant, bar à cocktails caché derrière.", "c", "52 rue de Saintonge, 75003 Paris"], ["Mamacita", "mx", 48.87211, 2.34616, "Paris 9e", "Taqueria festive pleine de plantes.", "c", "14 rue Rougemont, 75009 Paris"], ["Bocamexa", "mx", 48.8669, 2.34845, "Paris 2e", "Épicerie-restaurant mexicaine toute simple.", "g", "81 rue Réaumur, 75002 Paris"], ["Les Frérots", "bg", 48.88268, 2.31711, "Paris 17e", "Burgers nappés de cheddar fondu à table.", "", "117 rue des Dames, 75017 Paris"], ["Back to Back", "bg", 48.87692, 2.35316, "Paris 10e", "Smash burgers ambiance hip-hop années 90.", "g", "26 rue de Chabrol, 75010 Paris"], ["Blend", "bg", 48.86587, 2.3436, "Paris 2e", "Burger gourmet, plusieurs adresses.", "", "44 rue d'Argout, 75002 Paris"], ["Père & Fish", "bg", 48.8732, 2.3478, "Paris 9e", "Burgers au poisson.", "", "31 rue du Faubourg Poissonnière, 75009 Paris"], ["Disco Burgers", "bg", 48.88247, 2.33308, "Paris 9e", "Burgers fermés dans une salle disco.", "c", "26 rue de Douai, 75009 Paris"], ["Wawa Smash Burger", "bg", 48.88272, 2.33805, "Paris 18e", "Smash burgers aux recettes qui changent.", "g", "3 rue Houdon, 75018 Paris"], ["Manhattn's Burgers", "bg", 48.85334, 2.34318, "Paris 6e", "Diner américain sur deux étages.", "", "10 place Saint-Michel, 75006 Paris"], ["Smash'in Burger", "bg", 48.9916, 2.09084, "Conflans-Sainte-Honorine", "Smash burgers à composer soi-même.", "ge", "2 rue du Port, 78700 Conflans-Sainte-Honorine"], ["O'gourmet", "bg", 48.98782, 1.91136, "Les Mureaux", "Burgers et grillades.", "ge", "79 bis rue Aristide Briand, 78130 Les Mureaux"], ["Le Gamin de Poissy", "fr", 48.92793, 2.0441, "Poissy", "Cuisine de marché toute maison, terrasse.", "c", "18 rue du 8 Mai 1945, 78300 Poissy"], ["L'Esturgeon", "fr", 48.93281, 2.03783, "Poissy", "Table historique au bord de la Seine.", "c", "6 cours du 14 Juillet, 78300 Poissy"], ["Le Bleu Saignant", "fr", 48.93253, 2.04494, "Poissy", "Spécialiste de la viande, salle côté jardin.", "", "5 bis boulevard de la Paix, 78300 Poissy"], ["Le Batignolle", "fr", 48.93092, 2.04002, "Poissy", "Brasserie animée du centre-ville.", "", "29 rue du Général de Gaulle, 78300 Poissy"], ["Aux Berges du Bonheur", "fr", 48.99172, 2.09699, "Conflans-Sainte-Honorine", "Vue sur la Seine et terrasse.", "c", "15 quai des Martyrs de la Résistance, 78700 Conflans-Sainte-Honorine"], ["O'Bistronome", "fr", 49.00601, 2.09338, "Conflans-Sainte-Honorine", "Bistronomie de marché sous une véranda.", "", "171 avenue Carnot, 78700 Conflans-Sainte-Honorine"], ["Oh Papa", "fr", 48.99177, 2.09536, "Conflans-Sainte-Honorine", "Bistrot méditerranéen, terrasse sous les arbres.", "c", "1 rue Bourbon, 78700 Conflans-Sainte-Honorine"], ["À l'endroit", "rt", 49.00656, 2.07641, "Conflans-Sainte-Honorine", "Terrasse flottante et soirées DJ.", "c", "2 rue Vermont, 78700 Conflans-Sainte-Honorine"], ["Les Voiles", "fr", 49.00009, 1.92115, "Les Mureaux", "Bistronomie avec terrasse sur la Seine, dans un bâtiment de 1927.", "c", "23 chemin du Rouillard, 78130 Les Mureaux"], ["Au Coupe la Soif", "fr", 48.99179, 1.90201, "Les Mureaux", "Bistrot resté dans son jus des années 50.", "g", "102 avenue du Maréchal Foch, 78130 Les Mureaux"], ["Rive Gauche", "fr", 48.98994, 1.72144, "Mantes-la-Jolie", "Bistronomie entre murs de pierre, près de la collégiale.", "c", "1 rue du Fort, 78200 Mantes-la-Jolie"], ["Chez Lulu", "fr", 48.89529, 2.09214, "Saint-Germain-en-Laye", "Bistrot fait maison, carte qui change chaque saison.", "", "22 rue Saint-Pierre, 78100 Saint-Germain-en-Laye"], ["Les Fistons", "fr", 48.89722, 2.09505, "Saint-Germain-en-Laye", "Bistrot viande près du château.", "", "20 place Charles de Gaulle, 78100 Saint-Germain-en-Laye"], ["Le Manège", "fr", 48.89535, 2.09539, "Saint-Germain-en-Laye", "Cuisine française traditionnelle depuis 1990.", "", "5 rue Saint-Louis, 78100 Saint-Germain-en-Laye"], ["Brasserie du Théâtre", "fr", 48.89733, 2.09455, "Saint-Germain-en-Laye", "Brasserie de la mer face au château.", "", "19 rue de la Salle, 78100 Saint-Germain-en-Laye"], ["La Cantine de Marius", "fr", 48.89701, 2.09539, "Saint-Germain-en-Laye", "Cuisine corse et du Sud face au château.", "", "1 place André Malraux, 78100 Saint-Germain-en-Laye"], ["Le Wauthier by Cagna", "fr", 48.89602, 2.08833, "Saint-Germain-en-Laye", "Restaurant étoilé. Pour une grande occasion.", "c", "31 rue Wauthier, 78100 Saint-Germain-en-Laye"], ["La Table du 11", "fr", 48.80293, 2.12327, "Versailles", "Bistronomie de saison, menus du midi accessibles.", "c", "8 rue de la Chancellerie, 78000 Versailles"], ["Maison Satory", "fr", 48.80047, 2.12487, "Versailles", "Bistrot moderne, cuissons à la braise.", "", "22 rue de Satory, 78000 Versailles"], ["Casimir", "fr", 48.87935, 2.35261, "Paris 10e", "Bistrot convivial, terrines et rillettes.", "g", "6 rue de Belzunce, 75010 Paris"], ["Crêperie Trésor Breton", "cr", 48.99471, 2.09569, "Conflans-Sainte-Honorine", "Galettes généreuses et terrasse.", "", "8 avenue Carnot, 78700 Conflans-Sainte-Honorine"], ["La Place – Conflans", "cr", 48.99148, 2.09121, "Conflans-Sainte-Honorine", "Galettes, crêpes et salon de thé.", "", "4 place Fouillère, 78700 Conflans-Sainte-Honorine"], ["Hollybelly", "br", 48.87099, 2.35979, "Paris 10e", "Les pancakes cultes du canal Saint-Martin.", "c", "5 rue Lucien Sampaix, 75010 Paris"], ["Café Singuliers", "br", 48.85064, 2.38662, "Paris 11e", "Œufs au four épicés et granola.", "", "2 rue Titon, 75011 Paris"], ["Boulom", "br", 48.89363, 2.33566, "Paris 18e", "Brunch buffet à volonté derrière une boulangerie.", "c", "181 rue Ordener, 75018 Paris"], ["Breakfast in America", "br", 48.85555, 2.36129, "Paris 4e", "Diner américain, petit-déj jusqu'à 16 h.", "g", "4 rue Malher, 75004 Paris"], ["Passager", "br", 48.8527, 2.37677, "Paris 11e", "Le spot brunch des bagels.", "", "107 avenue Ledru-Rollin, 75011 Paris"], ["Cafuné", "br", 48.88616, 2.31878, "Paris 17e", "Café brésilien et pão de queijo.", "g", "61 rue des Batignolles, 75017 Paris"], ["Floréal Belleville", "br", 48.87028, 2.38449, "Paris 20e", "Café de quartier, keftas et granola.", "g", "43 rue des Couronnes, 75020 Paris"], ["Gramme", "br", 48.86317, 2.36056, "Paris 3e", "Petit café réputé pour ses cookies.", "g", "86 rue des Archives, 75003 Paris"], ["Flora Danica", "br", 48.87295, 2.2988, "Paris 8e", "Buffet scandinave : saumon fumé et viennoiseries.", "c", "142 avenue des Champs-Élysées, 75008 Paris"], ["Kali Greek Food", "br", 48.87333, 2.37055, "Paris 10e", "Brunch grec : mezzés et spanakopita.", "c", "221 rue Saint-Maur, 75010 Paris"], ["La Table d'Alice", "br", 48.80439, 2.1463, "Versailles", "Brunch maison et pancakes soufflés.", "c", "Place Saint-Symphorien, 78000 Versailles"], ["Maison Tonnerre", "br", 48.80592, 2.13061, "Versailles", "Boulangerie discrète et brunch du dimanche.", "", "Rue des Deux Portes, 78000 Versailles"], ["Chez Molly", "br", 48.80293, 2.12327, "Versailles", "Brunch à volonté en terrasse, cour des Senteurs.", "c", "8 rue de la Chancellerie, 78000 Versailles"], ["Pierre Hermé", "su", 48.85816, 2.35647, "Paris 4e", "Les macarons, dont le fameux Ispahan.", "e", "18 rue Sainte-Croix de la Bretonnerie, 75004 Paris"], ["Yann Couvreur", "su", 48.87013, 2.37076, "Paris 10e", "Le mille-feuille à la vanille.", "e", "137 avenue Parmentier, 75010 Paris"], ["Aux Merveilleux de Fred", "su", 48.8557, 2.35636, "Paris 4e", "Merveilleux meringue et chantilly.", "ge", "24 rue du Pont Louis-Philippe, 75004 Paris"], ["L'Éclair de Génie", "su", 48.8562, 2.36064, "Paris 4e", "Éclairs de toutes les couleurs.", "e", "14 rue Pavée, 75004 Paris"], ["Cédric Grolet", "su", 48.86565, 2.32788, "Paris 1er", "Fruits sculptés en trompe-l'œil.", "e", "6 rue de Castiglione, 75001 Paris"], ["Pâtisserie Cyril Lignac", "su", 48.84724, 2.31801, "Paris 6e", "L'Équinoxe, gâteau signature.", "e", "133 rue de Sèvres, 75006 Paris"], ["Pépite", "su", 48.85328, 2.38803, "Paris 11e", "Croissant au sésame noir.", "ge", "195 boulevard Voltaire, 75011 Paris"], ["Mandipili", "su", 48.86818, 2.34817, "Paris 2e", "Madeleines.", "ge", "89 rue d'Aboukir, 75002 Paris"], ["Mélilot", "su", 48.85484, 2.40193, "Paris 20e", "Tartes aux fruits et aux herbes.", "ge", "50 rue de la Réunion, 75020 Paris"], ["Le Comptoir du Ritz", "su", 48.86885, 2.32747, "Paris 1er", "Madeleines fourrées du Ritz.", "e", "38 rue Cambon, 75001 Paris"], ["Philippe Conticini", "su", 48.86734, 2.35865, "Paris 3e", "Gâteaux d'un très grand pâtissier.", "e", "31 rue Notre-Dame de Nazareth, 75003 Paris"], ["Harry's New York Bar", "ck", 48.86925, 2.3321, "Paris 2e", "Bar historique qui revendique l'invention du Bloody Mary.", "c", "5 rue Daunou, 75002 Paris"], ["Little Red Door", "ck", 48.86364, 2.36354, "Paris 3e", "Speakeasy derrière une porte rouge, parmi les meilleurs bars du monde.", "c", "60 rue Charlot, 75003 Paris"], ["Le Crocodile", "ck", 48.84576, 2.34217, "Paris 5e", "350 cocktails dans un minuscule bar.", "", "6 rue Royer-Collard, 75005 Paris"], ["Moonshiner", "ck", 48.85565, 2.3712, "Paris 11e", "Bar caché derrière la chambre froide d'une pizzeria.", "c", "5 rue Sedaine, 75011 Paris"], ["Les Justes", "ck", 48.88113, 2.33753, "Paris 9e", "Bar coloré qui reverse une part à des associations.", "", "1 rue Frochot, 75009 Paris"], ["Experimental Cocktail Club", "ck", 48.86607, 2.34832, "Paris 2e", "Le pionnier des cocktails modernes à Paris.", "c", "37 rue Saint-Sauveur, 75002 Paris"], ["Monsieur Antoine", "ck", 48.86035, 2.37835, "Paris 11e", "Cocktails de saison dans un bar de quartier.", "", "17 avenue Parmentier, 75011 Paris"], ["Red House", "ck", 48.85069, 2.38013, "Paris 11e", "Saloon texan et musique rock.", "g", "1 bis rue de la Forge Royale, 75011 Paris"], ["Le Calbar", "ck", 48.84867, 2.37533, "Paris 12e", "Barmen en caleçon, cocktails très sérieux.", "", "82 rue de Charenton, 75012 Paris"], ["Sape Bar", "ck", 48.87965, 2.35493, "Paris 10e", "Speakeasy afro, cocktails aux saveurs africaines.", "c", "12 boulevard de Denain, 75010 Paris"], ["Le Bar Fondamental", "bi", 48.88296, 2.33755, "Paris 18e", "Bières de petits producteurs, ambiance rustique.", "g", "6 rue André Antoine, 75018 Paris"], ["Paname Brewing Company", "bi", 48.88568, 2.3756, "Paris 19e", "Brasserie avec terrasse sur le bassin de la Villette.", "c", "41 bis quai de la Loire, 75019 Paris"], ["Les Cuves de Fauve", "bi", 48.85329, 2.37914, "Paris 11e", "Bière tirée directement des cuves.", "", "64 rue de Charonne, 75011 Paris"], ["Maison BAPBAP", "bi", 48.86366, 2.37867, "Paris 11e", "Bar de la microbrasserie, sept pressions.", "g", "79 rue Saint-Maur, 75011 Paris"], ["O'Neil", "bi", 48.85184, 2.33367, "Paris 6e", "Brasserie à l'anglaise qui brasse sur place.", "", "20 rue des Canettes, 75006 Paris"], ["BBP – Brussels Beer Project", "bi", 48.87241, 2.36666, "Paris 10e", "Vingt bières belges à la pression.", "", "47 bis rue Bichat, 75010 Paris"], ["Mikkeller Bar", "bi", 48.87861, 2.34531, "Paris 9e", "Bar de la brasserie danoise, pressions qui tournent.", "", "32 rue Marguerite de Rochechouart, 75009 Paris"], ["Ker Beer", "bi", 48.8396, 2.32291, "Paris 14e", "Bières bretonnes et planches de charcuterie.", "", "10 rue Vandamme, 75014 Paris"], ["Le Supercoin", "bi", 48.89306, 2.35055, "Paris 18e", "Bières artisanales françaises à petits prix.", "g", "17 rue Boinod, 75018 Paris"], ["L'Atalante", "bi", 48.88973, 2.38297, "Paris 19e", "Terrasse sur le canal, vingt bières.", "c", "26 quai de la Marne, 75019 Paris"], ["Hoppy Corner", "bi", 48.86776, 2.34744, "Paris 2e", "Quinze bières du monde entier.", "", "34 rue des Petits Carreaux, 75002 Paris"], ["Le Verre Volé", "vi", 48.87283, 2.36352, "Paris 10e", "Bistrot-cave à vins nature, carte de saison.", "c", "67 rue de Lancry, 75010 Paris"], ["Clavelin", "vi", 48.8796, 2.34352, "Paris 9e", "Vins du Jura et assiettes à partager.", "c", "44 rue Rodier, 75009 Paris"], ["Aux Vins Vivants", "vi", 48.89153, 2.33696, "Paris 18e", "Plus de 700 vins nature abordables.", "g", "174 rue Marcadet, 75018 Paris"], ["Le Garde-Robe", "vi", 48.86104, 2.3424, "Paris 1er", "Épicerie-bar à vin avec menu du midi.", "", "41 rue de l'Arbre Sec, 75001 Paris"], ["Les Caves de Reuilly", "vi", 48.83931, 2.39074, "Paris 12e", "Vins nature et planches de charcuterie.", "", "11 boulevard de Reuilly, 75012 Paris"], ["Alex le Bienheureux", "vi", 48.86375, 2.35469, "Paris 3e", "Vins de vignerons et tapas maison.", "", "77 rue Beaubourg, 75003 Paris"], ["Sapajou", "vi", 48.89048, 2.33926, "Paris 18e", "Cave-restaurant 100 % nature à Montmartre.", "", "10 rue de la Fontaine du But, 75018 Paris"], ["Pas Sages", "vi", 48.80585, 2.13051, "Versailles", "Bar à vin nature, ardoise du jour.", "c", "9 rue des Deux Portes, 78000 Versailles"], ["Too Tac Tac Skybar", "rt", 48.82534, 2.38243, "Paris 13e", "Le rooftop le plus haut de Paris, brunchs et DJ.", "c", "65 rue Bruneseau, 75013 Paris"], ["Terrass'' Hotel", "rt", 48.88648, 2.33312, "Paris 18e", "Terrasse avec vue sur tout Paris depuis Montmartre.", "c", "12 rue Joseph de Maistre, 75018 Paris"], ["Perruche", "rt", 48.874, 2.32723, "Paris 9e", "Sur le toit du Printemps, cuisine provençale.", "c", "2 rue du Havre, 75009 Paris"], ["Le Tout-Paris", "rt", 48.85879, 2.34206, "Paris 1er", "Brasserie au 7e étage de la Samaritaine, vue sur la tour Eiffel.", "c", "8 quai du Louvre, 75001 Paris"], ["Café Oz Rooftop", "rt", 48.84025, 2.37044, "Paris 13e", "Pub australien sur un toit, DJ et concerts.", "c", "34 quai d'Austerlitz, 75013 Paris"], ["Le Laho", "rt", 48.84394, 2.37119, "Paris 12e", "Rooftop à 60 m pour le coucher de soleil.", "c", "5 rue Van Gogh, 75012 Paris"], ["Madame Rêve Roof", "rt", 48.86459, 2.34287, "Paris 1er", "Sushis sur le toit, vue sur Saint-Eustache.", "c", "48 rue du Louvre, 75001 Paris"], ["Rooftop Molitor", "rt", 48.84502, 2.25339, "Paris 16e", "Terrasse au-dessus de la piscine Art déco.", "c", "6 avenue de la Porte Molitor, 75016 Paris"]];
+FOOD.forEach(r=>{if(!INFO[r[0]])INFO[r[0]]=[r[7],""]});
+const CU={"Pâtisserie Stohrer": "su", "La Felicità": "it", "Rue Sainte-Anne (ramen)": "jp", "Passage Brady": "in", "Quartier asiatique du 13e": "as", "L'As du Fallafel": "lb", "Miznon": "lb", "Jay's Pizza": "it", "Meshuga": "bg", "Crêperie Genia": "cr", "Le Camion qui fume": "bg", "Daily Syrien": "lb", "Deux fois plus de piment": "as", "La Porteña": "mx", "K-Town": "as", "Mangez et cassez-vous": "bg", "Bouillon Chartier": "fr", "Bouillon Pigalle": "fr", "Berthillon": "su", "Du Pain et des Idées": "su", "Breizh Café": "cr", "Angelina": "su", "Pho 14": "as", "Chez Gladines": "fr", "Pink Mamma": "it", "Le Train Bleu": "fr", "Higuma": "jp", "Pavillon Henri IV": "fr", "Cazaudehore": "fr", "Boulevard Beirut": "lb", "La Casa – bord de Seine": "rt", "La Guinguette de Villennes": "rt", "La Ménagerie du Roi": "bg", "Crêperie de Gally": "cr", "L'Auberge du Vieux Marly": "fr", "Le Coq de Bougival": "fr", "La Maison Fournaise (restaurant)": "rt", "La Place – crêperie": "cr", "Les Chasses – Vaux de Cernay": "fr", "Cavrosa": "cr", "Le Panoramique": "fr", "L'Auberge des 3 Hameaux": "fr", "La Fine Mousse": "bi", "Rooftop Galeries Lafayette": "rt", "Le Baron Rouge": "vi", "Ground Control": "bg", "Rosa Bonheur": "rt", "Le Perchoir Ménilmontant": "rt", "Guinguette Chez Gégène": "rt"};
+CATS.eat=[["it","Italien & pizza"],["jp","Japonais & ramen"],["as","Asiatique"],["in","Indien"],["lb","Libanais & oriental"],["af","Africain & créole"],["mx","Mexicain & latino"],["bg","Burgers & street food"],["fr","Français & bistrot"],["cr","Crêperies"],["br","Brunch & cafés"],["su","Sucré & pâtisseries"],["ck","Bars à cocktails"],["bi","Bars à bière"],["vi","Bars à vin"],["rt","Rooftops & guinguettes"]];
 const mk=(a,kind)=>a.map((r,i)=>({id:kind+i+"-"+r[0].toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g,"").slice(0,18),name:r[0],cat:r[1],lat:r[2],lon:r[3],town:r[4],desc:r[5],tags:r[6],kind,info:INFO[r[0]]}));
-const DATA={act:mk(ACT,"a"),club:mk(CLUB,"c")};
-const ALL=[...DATA.act,...DATA.club];
-const ALLCATS=[...CATS.act,...CATS.club];
+const DATA0=mk(ACT,"a");DATA0.forEach(p=>{if(CU[p.name]){p.cat=CU[p.name];p.eat=1}});
+const FOODD=mk(FOOD,"e");FOODD.forEach(p=>p.eat=1);
+const DATA={act:DATA0.filter(p=>!p.eat),eat:[...DATA0.filter(p=>p.eat),...FOODD],club:mk(CLUB,"c")};
+const ALL=[...DATA.act,...DATA.eat,...DATA.club];
+const ALLCATS=[...CATS.act,...CATS.eat,...CATS.club];
 CATS.fav=ALLCATS;CATS.done=ALLCATS;
 function km(p){const R=6371,t=Math.PI/180,dl=(p.lat-HOME.lat)*t,dn=(p.lon-HOME.lon)*t,a=Math.sin(dl/2)**2+Math.cos(HOME.lat*t)*Math.cos(p.lat*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(a))}
 for(const k in DATA)for(const p of DATA[k]){p.km=km(p);if(p.km<15&&!p.tags.includes("n"))p.tags+="n"}
 
 // state
 let tab="act",sel=null,q="";
-const on={act:new Set(),club:new Set(),fav:new Set(),done:new Set()},tagOn=new Set();
+const on={act:new Set(),eat:new Set(),club:new Set(),fav:new Set(),done:new Set()},tagOn=new Set();
 let done=new Map(),fav=new Set(),nowOpen=false;
 try{const s=JSON.parse(localStorage.getItem("idf-progress")||"{}");(s.d||[]).forEach(x=>Array.isArray(x)?done.set(x[0],x[1]):done.set(x,{n:1,last:""}));fav=new Set(s.f||[])}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem("idf-progress",JSON.stringify({d:[...done],f:[...fav]}))}catch(e){}};
 const today=()=>{const d=new Date();return`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`};
 const pool=()=>tab=="fav"?ALL.filter(p=>fav.has(p.id)):tab=="done"?ALL.filter(p=>done.has(p.id)):DATA[tab];
-const base_=()=>tab=="club"?"club":"act";
+const base_=()=>tab=="club"?"club":tab=="eat"?"eat":"act";
 let col=null;
 
 // map projection
@@ -678,12 +718,25 @@ svg.addEventListener("pointermove",e=>{const p=ptrs.get(e.pointerId);if(!p)retur
 const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)svg.classList.remove("drag")};
 svg.addEventListener("pointerup",e=>{const t=e.target.closest(".mk");if(t&&moved<8)select(t.dataset.id,false);up(e)});
 svg.addEventListener("pointercancel",up);
-document.getElementById("zin").onclick=()=>zoomAt(1/1.5,vb.x+vb.w/2,vb.y+vb.h/2);
-document.getElementById("zout").onclick=()=>zoomAt(1.5,vb.x+vb.w/2,vb.y+vb.h/2);
-document.getElementById("g-paris").onclick=()=>fit(2.22,48.81,2.47,48.91);
-document.getElementById("g-home").onclick=()=>fit(1.85,48.88,2.15,49.05);
-document.getElementById("g-all").onclick=()=>fit(1.48,48.57,2.8,49.21);
+document.getElementById("zin").onclick=()=>LEAF?lmap.zoomIn():zoomAt(1/1.5,vb.x+vb.w/2,vb.y+vb.h/2);
+document.getElementById("zout").onclick=()=>LEAF?lmap.zoomOut():zoomAt(1.5,vb.x+vb.w/2,vb.y+vb.h/2);
+document.getElementById("g-paris").onclick=()=>mapFit(2.22,48.81,2.47,48.91);
+document.getElementById("g-home").onclick=()=>mapFit(1.85,48.88,2.15,49.05);
+document.getElementById("g-all").onclick=()=>mapFit(1.48,48.57,2.8,49.21);
 new ResizeObserver(apply).observe(svg);
+const LEAF=typeof L!=="undefined"&&!window.claude;
+let lmap=null,llayer=null;
+if(LEAF){document.getElementById("lmap").hidden=false;svg.style.display="none";const nt=document.querySelector(".note");if(nt)nt.hidden=true;
+ lmap=L.map("lmap",{zoomControl:false,preferCanvas:true}).setView([48.9,2.15],10);
+ L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{subdomains:"abcd",maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(lmap);
+ L.marker([HOME.lat,HOME.lon],{icon:L.divIcon({className:"homeic",html:"<span>Chez moi</span>",iconSize:[70,24],iconAnchor:[35,12]}),interactive:false,zIndexOffset:-100}).addTo(lmap);
+ llayer=L.layerGroup().addTo(lmap);
+ new ResizeObserver(()=>lmap.invalidateSize()).observe(document.getElementById("lmap"));
+}
+const mapFit=(lo1,la1,lo2,la2)=>LEAF?lmap.fitBounds([[la1,lo1],[la2,lo2]]):fit(lo1,la1,lo2,la2);
+function drawLeaf(v){if(!LEAF)return;llayer.clearLayers();const cs=getComputedStyle(document.documentElement);
+ [...v].sort((a,b)=>(a.id==sel)-(b.id==sel)).forEach(p=>{const on=sel==p.id;const m=L.circleMarker([p.lat,p.lon],{radius:on?11:7,color:on?"#15171a":"#ffffff",weight:on?3:2,fillColor:cs.getPropertyValue("--c-"+p.cat).trim()||"#888",fillOpacity:done.has(p.id)?.45:1});
+ const tt=document.createElement("span");tt.textContent=p.name;m.bindTooltip(tt,{direction:"top",offset:[0,-6]});m.on("click",()=>select(p.id,false));llayer.addLayer(m)})}
 
 // UI
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -691,24 +744,24 @@ const catName=c=>(ALLCATS.find(x=>x[0]==c)||[])[1];
 function chips(){
  const used=new Set(pool().map(p=>p.cat));
  document.getElementById("cats").innerHTML=CATS[tab].filter(c=>tab=="act"||tab=="club"||used.has(c[0])).map(([k,n])=>`<button class="chip" style="--c:var(--c-${k})" data-c="${k}" aria-pressed="${on[tab].has(k)}"><span class="d"></span>${n}</button>`).join("");
- document.getElementById("tagf").innerHTML=TAGS.filter(t=>(tab!="club"||!"gps".includes(t[0]))&&!(tab=="fav"&&t[0]=="f")&&!(tab=="done"&&t[0]=="h")).map(([k,n])=>`<button class="chip t" data-t="${k}" aria-pressed="${tagOn.has(k)}">${n}</button>`).join("");
+ document.getElementById("tagf").innerHTML=TAGS.filter(([k])=>!(tab=="club"&&"gpse".includes(k))&&!(tab=="act"&&k=="e")&&!(tab=="eat"&&k=="p")&&!(tab=="fav"&&k=="f")&&!(tab=="done"&&k=="h")).map(([k,n])=>`<button class="chip t" data-t="${k}" aria-pressed="${tagOn.has(k)}">${tab=="eat"&&k=="g"?"Pas cher":n}</button>`).join("");
 }
 function visible(){
  const ql=q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
  return pool().filter(p=>(!on[tab].size||on[tab].has(p.cat))
-  &&[...tagOn].every(t=>(t=="h"&&tab=="done")||(t=="f"&&tab=="fav")?true:t=="h"?!done.has(p.id):t=="f"?fav.has(p.id):p.tags.includes(t))
+  &&[...tagOn].every(t=>(t=="h"&&tab=="done")||(t=="f"&&tab=="fav")||(t=="p"&&tab=="eat")||(t=="e"&&tab=="act")||(tab=="club"&&"gpse".includes(t))?true:t=="h"?!done.has(p.id):t=="f"?fav.has(p.id):p.tags.includes(t))
   &&(!ql||(p.name+" "+p.town+" "+p.desc+" "+catName(p.cat)).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").includes(ql))).sort((a,b)=>a.km-b.km);
 }
 function render(){
  const v=visible();
  document.getElementById("mks").innerHTML=v.map(p=>`<g class="mk${done.has(p.id)?" done":""}${sel==p.id?" sel":""}" data-id="${p.id}" data-x="${X(p.lon)}" data-y="${Y(p.lat)}"><circle r="16" fill="transparent"/><circle class="o" r="${sel==p.id?10:7.5}" fill="var(--c-${p.cat})"/>${done.has(p.id)?'<path d="M-3.5 0l2.5 2.5 4.5-5" stroke="#fff" stroke-width="2" fill="none"/>':""}${fav.has(p.id)?'<circle r="3" cx="7" cy="-7" fill="#f2b705" stroke="#fff"/>':""}</g>`).join("");
- apply();
+ apply();drawLeaf(v);
  const emptyMsg=tab=="fav"?"Aucun favori pour l'instant. Sur une fiche, appuie sur « Pour la prochaine fois » pour la retrouver ici.":tab=="done"?"Rien de fait pour l'instant. Sur une fiche, appuie sur « Je l'ai fait » : ça remplit la jauge.":"Rien avec ces filtres. Enlève-en un ou deux.";
  document.getElementById("list").innerHTML=`<h3>${v.length} lieu${v.length>1?"x":""} · du plus proche de chez toi</h3>`+(v.length?v.map(p=>`<button class="row${done.has(p.id)&&tab!="done"?" done":""}${sel==p.id?" sel":""}" data-id="${p.id}" style="--c:var(--c-${p.cat})"><span class="d"></span><span><span class="n">${fav.has(p.id)?"★ ":""}${esc(p.name)}</span>${done.has(p.id)&&tab=="done"?`<span class="badge">${done.get(p.id).n>1?done.get(p.id).n+" fois":"fait"}</span>`:""}<small>${esc(p.town)}${done.has(p.id)&&done.get(p.id).last?" · le "+esc(done.get(p.id).last):""}</small></span><span class="k">${Math.round(p.km)} km</span></button>`).join(""):`<p class="empty" style="padding:0 16px 16px">${emptyMsg}</p>`);
  const b=base_(),all=DATA[b],d=all.filter(p=>done.has(p.id)).length;
  document.getElementById("pnum").textContent=`${d} / ${all.length}`;
  document.getElementById("pbar").style.width=(all.length?d/all.length*100:0)+"%";
- document.getElementById("ptxt").textContent=b=="act"?"découvertes faites":"clubs testés ou contactés";
+ document.getElementById("ptxt").textContent=b=="act"?"découvertes faites":b=="eat"?"adresses testées":"clubs testés ou contactés";
  document.getElementById("nf").textContent=fav.size?"("+fav.size+")":"";
  document.getElementById("nd").textContent=done.size?"("+done.size+")":"";
  document.getElementById("catprog").innerHTML=CATS[b].map(([k,n])=>{const a=all.filter(p=>p.cat==k),dd=a.filter(p=>done.has(p.id)).length;return`<div class="cb" style="--c:var(--c-${k})"><div><span>${n}</span><span>${dd}/${a.length}</span></div><div class="bar"><i style="width:${a.length?dd/a.length*100:0}%"></i></div></div>`}).join("");
@@ -720,8 +773,8 @@ function detail(){
  const g="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.name+" "+p.town);
  const dir="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent((p.info&&p.info[0].length>12?p.info[0]:p.name+" "+p.town));
  const s="https://www.google.com/search?q="+encodeURIComponent(p.name+" "+p.town+" horaires");
- const tg=[...p.tags].filter(t=>TAGL[t]).map(t=>`<span class="tag">${TAGL[t]}</span>`).join("");
- const dn=done.get(p.id),club=p.kind=="c";
+ const tg=[...p.tags].filter(t=>TAGL[t]).map(t=>`<span class="tag">${t=="g"&&p.eat?"Pas cher":TAGL[t]}</span>`).join("");
+ const dn=done.get(p.id),club=p.kind=="c",eat=!!p.eat;
  const adr=p.info?esc(p.info[0]):"Non renseignée ici, elle est sur la fiche Google Maps.";
  const web=p.info&&p.info[1]?`<a href="https://${esc(p.info[1])}" target="_blank" rel="noopener">${esc(p.info[1])}</a>`:`<a href="${s}" target="_blank" rel="noopener">Chercher le site</a>`;
  el.innerHTML=`<span class="cat" style="--c:var(--c-${p.cat})">${catName(p.cat)}</span><h2>${esc(p.name)}</h2><p class="meta">${esc(p.town)} · ${Math.round(p.km)} km de chez toi</p><p style="margin:0">${esc(p.desc)}</p>${tg?`<div class="tags">${tg}</div>`:""}
@@ -729,7 +782,7 @@ function detail(){
  <div class="big">
   <button class="btn main" id="b-now">${club?"Je me renseigne":"J'y vais maintenant"}<small>adresse, site, itinéraire</small></button>
   <button class="btn fav${fav.has(p.id)?" on":""}" id="b-fav">${fav.has(p.id)?"★ Dans mes favoris":"☆ Pour la prochaine fois"}<small>${fav.has(p.id)?"appuie pour retirer":"ajouter aux favoris"}</small></button>
-  <button class="btn${dn?" on":""}" id="b-done">${dn?(club?"✓ Recontacté":"✓ J'y suis retournée"):(club?"✓ Je l'ai contacté":"✓ Je l'ai fait")}<small>${dn?"ajoute une visite":"remplit la jauge"}</small></button>
+  <button class="btn${dn?" on":""}" id="b-done">${dn?(club?"✓ Recontacté":"✓ J'y suis retournée"):(club?"✓ Je l'ai contacté":eat?"✓ J'ai testé":"✓ Je l'ai fait")}<small>${dn?"ajoute une visite":"remplit la jauge"}</small></button>
  </div>
  ${dn?`<button class="undo" id="b-undo">Retirer de « Déjà fait »</button>`:""}
  ${nowOpen?`<div class="now"><dl><dt>Adresse</dt><dd>${adr}</dd><dt>Site</dt><dd>${web}</dd><dt>Téléphone</dt><dd><a href="${g}" target="_blank" rel="noopener">Voir le numéro et les horaires sur Google Maps</a></dd></dl>
@@ -739,18 +792,18 @@ function detail(){
  document.getElementById("b-done").onclick=()=>{const c=done.get(p.id);done.set(p.id,{n:(c?c.n:0)+1,last:today()});commit(p.id)};
  const u=document.getElementById("b-undo");if(u)u.onclick=()=>{done.delete(p.id);commit(p.id)};
 }
-function select(id,center){if(sel!=id)nowOpen=false;sel=id;const p=ALL.find(x=>x.id==id);if(center&&p){const cx=X(p.lon),cy=Y(p.lat);if(vb.w>300){vb.w/=2.2;vb.h/=2.2}vb.x=cx-vb.w/2;vb.y=cy-vb.h/2}render();if(innerWidth<860&&!center)document.getElementById("detail").scrollIntoView({behavior:"smooth",block:"nearest"})}
+function select(id,center){if(sel!=id)nowOpen=false;sel=id;const p=ALL.find(x=>x.id==id);if(center&&p){if(LEAF)lmap.setView([p.lat,p.lon],Math.max(lmap.getZoom(),14));else{const cx=X(p.lon),cy=Y(p.lat);if(vb.w>300){vb.w/=2.2;vb.h/=2.2}vb.x=cx-vb.w/2;vb.y=cy-vb.h/2}}render();if(innerWidth<860&&!center)document.getElementById("detail").scrollIntoView({behavior:"smooth",block:"nearest"})}
 const rec=id=>{const d=done.get(id);return{done:!!d,n:d?d.n:0,last:d?d.last:"",fav:fav.has(id)}};
 function commit(id){saveLocal();chips();render();
  if(col){col.doc(id).set(rec(id)).catch(()=>{document.getElementById("sync").textContent="Enregistré sur cet appareil seulement"})}}
 
 document.getElementById("cats").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;const s=on[tab],k=b.dataset.c;s.has(k)?s.delete(k):s.add(k);chips();render()};
-document.getElementById("tagf").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;const k=b.dataset.t;tagOn.has(k)?tagOn.delete(k):tagOn.add(k);if(k=="n"&&tagOn.has(k))fit(1.8,48.86,2.2,49.08);chips();render()};
+document.getElementById("tagf").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;const k=b.dataset.t;tagOn.has(k)?tagOn.delete(k):tagOn.add(k);if(k=="n"&&tagOn.has(k))mapFit(1.8,48.86,2.2,49.08);chips();render()};
 document.getElementById("list").onclick=e=>{const b=e.target.closest("[data-id]");if(b)select(b.dataset.id,true)};
 document.getElementById("q").oninput=e=>{q=e.target.value;render()};
-const setTab=t=>{tab=t;sel=null;nowOpen=false;["act","fav","done","club"].forEach(k=>{const b=document.getElementById("tab-"+k);b.setAttribute("aria-selected",t==k);b.onclick=()=>setTab(k)});chips();render()};
+const setTab=t=>{tab=t;sel=null;nowOpen=false;document.getElementById("q").placeholder=t=="eat"?"Chercher : ramen, pizza, brunch, Poissy…":"Chercher : poterie, karting, Versailles…";["act","eat","fav","done","club"].forEach(k=>{const b=document.getElementById("tab-"+k);b.setAttribute("aria-selected",t==k);b.onclick=()=>setTab(k)});chips();render()};
 setTab("act");
-chips();render();requestAnimationFrame(()=>fit(1.48,48.6,2.6,49.14));
+chips();render();requestAnimationFrame(()=>mapFit(1.48,48.6,2.6,49.14));
 
 // sync with account
 (async()=>{try{
